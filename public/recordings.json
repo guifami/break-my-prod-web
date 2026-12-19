@@ -1,0 +1,734 @@
+{
+ "MEMORY_LEAK": {
+  "opened": {
+   "id": "recorded-MEMORY_LEAK",
+   "scenario": "MEMORY_LEAK",
+   "status": "INVESTIGATING",
+   "openedAt": "2026-12-19T03:01:15.344117Z",
+   "updatedAt": "2026-12-19T03:01:15.344117Z",
+   "secondsToDiagnosis": null,
+   "diagnosis": null,
+   "patch": null,
+   "tokens": 0,
+   "outcome": null,
+   "pullRequest": null
+  },
+  "investigation": {
+   "incident": {
+    "id": "recorded-MEMORY_LEAK",
+    "scenario": "MEMORY_LEAK",
+    "status": "AWAITING_APPROVAL",
+    "openedAt": "2026-12-19T03:01:15.344117Z",
+    "updatedAt": "2026-12-19T03:01:15.392185Z",
+    "secondsToDiagnosis": 0,
+    "diagnosis": {
+     "rootCause": "MEMORY_LEAK",
+     "title": "Vazamento de memória",
+     "component": "CartCache",
+     "summary": "O cache de carrinhos só cresce: nenhuma sessão é removida.",
+     "confidence": 0.9,
+     "citations": [
+      "metrics"
+     ],
+     "mitigation": "Esvaziar o cache de carrinhos",
+     "correct": true
+    },
+    "patch": null,
+    "tokens": 0,
+    "outcome": null,
+    "pullRequest": null
+   },
+   "events": [
+    {
+     "sequence": 1,
+     "occurredAt": "2026-12-19T03:01:15.345049Z",
+     "actor": "VISITOR",
+     "type": "STATUS",
+     "message": "Quebrou a produção: Vazamento de memória"
+    },
+    {
+     "sequence": 2,
+     "occurredAt": "2026-12-19T03:01:15.364023Z",
+     "actor": "SYSTEM",
+     "type": "EVIDENCE",
+     "message": "Métricas e logs da loja coletados por MCP."
+    },
+    {
+     "sequence": 3,
+     "occurredAt": "2026-12-19T03:01:15.364730Z",
+     "actor": "TRIAGE",
+     "type": "STEP",
+     "message": "Primeira hipótese: Vazamento de memória (regras)"
+    },
+    {
+     "sequence": 4,
+     "occurredAt": "2026-12-19T03:01:15.389507Z",
+     "actor": "LIBRARIAN",
+     "type": "EVIDENCE",
+     "message": "Encontrou: Postmortem: Vazamento de memória (relevância 90%)"
+    },
+    {
+     "sequence": 5,
+     "occurredAt": "2026-12-19T03:01:15.389782Z",
+     "actor": "LIBRARIAN",
+     "type": "EVIDENCE",
+     "message": "Encontrou: Vazamento de memória em cache sem limite (relevância 87%)"
+    },
+    {
+     "sequence": 6,
+     "occurredAt": "2026-12-19T03:01:15.389904Z",
+     "actor": "INVESTIGATOR",
+     "type": "DIAGNOSIS",
+     "message": "Vazamento de memória (confiança 90%, regras): O cache de carrinhos só cresce: nenhuma sessão é removida."
+    },
+    {
+     "sequence": 7,
+     "occurredAt": "2026-12-19T03:01:15.390018Z",
+     "actor": "REVIEWER",
+     "type": "STEP",
+     "message": "Aprovou o diagnóstico: O sintoma esperado está nas evidências."
+    },
+    {
+     "sequence": 8,
+     "occurredAt": "2026-12-19T03:01:15.391976Z",
+     "actor": "FIXER",
+     "type": "PATCH",
+     "message": "Não propôs mudança de código para este incidente."
+    },
+    {
+     "sequence": 9,
+     "occurredAt": "2026-12-19T03:01:15.392356Z",
+     "actor": "SYSTEM",
+     "type": "STATUS",
+     "message": "Aguardando aprovação humana para: Esvaziar o cache de carrinhos"
+    }
+   ]
+  },
+  "approval": {
+   "incident": {
+    "id": "recorded-MEMORY_LEAK",
+    "scenario": "MEMORY_LEAK",
+    "status": "RESOLVED",
+    "openedAt": "2026-12-19T03:01:15.344117Z",
+    "updatedAt": "2026-12-19T03:01:17.192008Z",
+    "secondsToDiagnosis": 0,
+    "diagnosis": {
+     "rootCause": "MEMORY_LEAK",
+     "title": "Vazamento de memória",
+     "component": "CartCache",
+     "summary": "O cache de carrinhos só cresce: nenhuma sessão é removida.",
+     "confidence": 0.9,
+     "citations": [
+      "metrics"
+     ],
+     "mitigation": "Esvaziar o cache de carrinhos",
+     "correct": true
+    },
+    "patch": null,
+    "tokens": 0,
+    "outcome": "As métricas voltaram ao normal depois da correção.",
+    "pullRequest": null
+   },
+   "events": [
+    {
+     "sequence": 10,
+     "occurredAt": "2026-12-19T03:01:17.177566Z",
+     "actor": "VISITOR",
+     "type": "STATUS",
+     "message": "Aprovou a correção: Esvaziar o cache de carrinhos"
+    },
+    {
+     "sequence": 11,
+     "occurredAt": "2026-12-19T03:01:17.201152Z",
+     "actor": "OPERATOR",
+     "type": "STATUS",
+     "message": "As métricas voltaram ao normal depois da correção."
+    }
+   ]
+  },
+  "rejection": {
+   "incident": {
+    "id": "recorded-MEMORY_LEAK",
+    "scenario": "MEMORY_LEAK",
+    "status": "REJECTED",
+    "openedAt": "2026-12-19T03:01:15.344117Z",
+    "updatedAt": "2026-12-19T03:01:15.392185Z",
+    "secondsToDiagnosis": 0,
+    "diagnosis": {
+     "rootCause": "MEMORY_LEAK",
+     "title": "Vazamento de memória",
+     "component": "CartCache",
+     "summary": "O cache de carrinhos só cresce: nenhuma sessão é removida.",
+     "confidence": 0.9,
+     "citations": [
+      "metrics"
+     ],
+     "mitigation": "Esvaziar o cache de carrinhos",
+     "correct": true
+    },
+    "patch": null,
+    "tokens": 0,
+    "outcome": "A loja foi restaurada sem a correção.",
+    "pullRequest": null
+   },
+   "events": [
+    {
+     "sequence": 10,
+     "occurredAt": "2026-12-19T03:01:20.543327Z",
+     "actor": "VISITOR",
+     "type": "STATUS",
+     "message": "Recusou a correção."
+    }
+   ]
+  }
+ },
+ "DEADLOCK": {
+  "opened": {
+   "id": "recorded-DEADLOCK",
+   "scenario": "DEADLOCK",
+   "status": "INVESTIGATING",
+   "openedAt": "2026-12-19T03:01:22.059803Z",
+   "updatedAt": "2026-12-19T03:01:22.059803Z",
+   "secondsToDiagnosis": null,
+   "diagnosis": null,
+   "patch": null,
+   "tokens": 0,
+   "outcome": null,
+   "pullRequest": null
+  },
+  "investigation": {
+   "incident": {
+    "id": "recorded-DEADLOCK",
+    "scenario": "DEADLOCK",
+    "status": "AWAITING_APPROVAL",
+    "openedAt": "2026-12-19T03:01:22.059803Z",
+    "updatedAt": "2026-12-19T03:01:22.306901Z",
+    "secondsToDiagnosis": 0,
+    "diagnosis": {
+     "rootCause": "DEADLOCK",
+     "title": "Deadlock entre threads",
+     "component": "StockTransfer",
+     "summary": "A JVM encontrou threads presas esperando uma pela outra nas transferências de estoque.",
+     "confidence": 0.9,
+     "citations": [
+      "metrics"
+     ],
+     "mitigation": "Interromper as threads travadas",
+     "correct": true
+    },
+    "patch": null,
+    "tokens": 0,
+    "outcome": null,
+    "pullRequest": null
+   },
+   "events": [
+    {
+     "sequence": 1,
+     "occurredAt": "2026-12-19T03:01:22.060600Z",
+     "actor": "VISITOR",
+     "type": "STATUS",
+     "message": "Quebrou a produção: Deadlock entre threads"
+    },
+    {
+     "sequence": 2,
+     "occurredAt": "2026-12-19T03:01:22.280137Z",
+     "actor": "SYSTEM",
+     "type": "EVIDENCE",
+     "message": "Métricas e logs da loja coletados por MCP."
+    },
+    {
+     "sequence": 3,
+     "occurredAt": "2026-12-19T03:01:22.281242Z",
+     "actor": "TRIAGE",
+     "type": "STEP",
+     "message": "Primeira hipótese: Deadlock entre threads (regras)"
+    },
+    {
+     "sequence": 4,
+     "occurredAt": "2026-12-19T03:01:22.304235Z",
+     "actor": "LIBRARIAN",
+     "type": "EVIDENCE",
+     "message": "Encontrou: Postmortem: Deadlock entre threads (relevância 92%)"
+    },
+    {
+     "sequence": 5,
+     "occurredAt": "2026-12-19T03:01:22.304601Z",
+     "actor": "LIBRARIAN",
+     "type": "EVIDENCE",
+     "message": "Encontrou: Deadlock entre threads por ordem de locks (relevância 84%)"
+    },
+    {
+     "sequence": 6,
+     "occurredAt": "2026-12-19T03:01:22.304812Z",
+     "actor": "INVESTIGATOR",
+     "type": "DIAGNOSIS",
+     "message": "Deadlock entre threads (confiança 90%, regras): A JVM encontrou threads presas esperando uma pela outra nas transferências de estoque."
+    },
+    {
+     "sequence": 7,
+     "occurredAt": "2026-12-19T03:01:22.304993Z",
+     "actor": "REVIEWER",
+     "type": "STEP",
+     "message": "Aprovou o diagnóstico: O sintoma esperado está nas evidências."
+    },
+    {
+     "sequence": 8,
+     "occurredAt": "2026-12-19T03:01:22.306575Z",
+     "actor": "FIXER",
+     "type": "PATCH",
+     "message": "Não propôs mudança de código para este incidente."
+    },
+    {
+     "sequence": 9,
+     "occurredAt": "2026-12-19T03:01:22.307115Z",
+     "actor": "SYSTEM",
+     "type": "STATUS",
+     "message": "Aguardando aprovação humana para: Interromper as threads travadas"
+    }
+   ]
+  },
+  "approval": {
+   "incident": {
+    "id": "recorded-DEADLOCK",
+    "scenario": "DEADLOCK",
+    "status": "RESOLVED",
+    "openedAt": "2026-12-19T03:01:22.059803Z",
+    "updatedAt": "2026-12-19T03:01:23.898866Z",
+    "secondsToDiagnosis": 0,
+    "diagnosis": {
+     "rootCause": "DEADLOCK",
+     "title": "Deadlock entre threads",
+     "component": "StockTransfer",
+     "summary": "A JVM encontrou threads presas esperando uma pela outra nas transferências de estoque.",
+     "confidence": 0.9,
+     "citations": [
+      "metrics"
+     ],
+     "mitigation": "Interromper as threads travadas",
+     "correct": true
+    },
+    "patch": null,
+    "tokens": 0,
+    "outcome": "As métricas voltaram ao normal depois da correção.",
+    "pullRequest": null
+   },
+   "events": [
+    {
+     "sequence": 10,
+     "occurredAt": "2026-12-19T03:01:23.876304Z",
+     "actor": "VISITOR",
+     "type": "STATUS",
+     "message": "Aprovou a correção: Interromper as threads travadas"
+    },
+    {
+     "sequence": 11,
+     "occurredAt": "2026-12-19T03:01:23.909891Z",
+     "actor": "OPERATOR",
+     "type": "STATUS",
+     "message": "As métricas voltaram ao normal depois da correção."
+    }
+   ]
+  },
+  "rejection": {
+   "incident": {
+    "id": "recorded-DEADLOCK",
+    "scenario": "DEADLOCK",
+    "status": "REJECTED",
+    "openedAt": "2026-12-19T03:01:22.059803Z",
+    "updatedAt": "2026-12-19T03:01:22.306901Z",
+    "secondsToDiagnosis": 0,
+    "diagnosis": {
+     "rootCause": "DEADLOCK",
+     "title": "Deadlock entre threads",
+     "component": "StockTransfer",
+     "summary": "A JVM encontrou threads presas esperando uma pela outra nas transferências de estoque.",
+     "confidence": 0.9,
+     "citations": [
+      "metrics"
+     ],
+     "mitigation": "Interromper as threads travadas",
+     "correct": true
+    },
+    "patch": null,
+    "tokens": 0,
+    "outcome": "A loja foi restaurada sem a correção.",
+    "pullRequest": null
+   },
+   "events": [
+    {
+     "sequence": 10,
+     "occurredAt": "2026-12-19T03:01:27.254872Z",
+     "actor": "VISITOR",
+     "type": "STATUS",
+     "message": "Recusou a correção."
+    }
+   ]
+  }
+ },
+ "CONNECTION_LEAK": {
+  "opened": {
+   "id": "recorded-CONNECTION_LEAK",
+   "scenario": "CONNECTION_LEAK",
+   "status": "INVESTIGATING",
+   "openedAt": "2026-12-19T03:01:28.770671Z",
+   "updatedAt": "2026-12-19T03:01:28.770671Z",
+   "secondsToDiagnosis": null,
+   "diagnosis": null,
+   "patch": null,
+   "tokens": 0,
+   "outcome": null,
+   "pullRequest": null
+  },
+  "investigation": {
+   "incident": {
+    "id": "recorded-CONNECTION_LEAK",
+    "scenario": "CONNECTION_LEAK",
+    "status": "AWAITING_APPROVAL",
+    "openedAt": "2026-12-19T03:01:28.770671Z",
+    "updatedAt": "2026-12-19T03:01:29.420330Z",
+    "secondsToDiagnosis": 0,
+    "diagnosis": {
+     "rootCause": "CONNECTION_LEAK",
+     "title": "Vazamento de conexões do banco",
+     "component": "OrderStore",
+     "summary": "O pool ficou sem conexões livres: pedidos que falham não devolvem a conexão.",
+     "confidence": 0.9,
+     "citations": [
+      "logs"
+     ],
+     "mitigation": "Reciclar o pool de conexões",
+     "correct": true
+    },
+    "patch": null,
+    "tokens": 0,
+    "outcome": null,
+    "pullRequest": null
+   },
+   "events": [
+    {
+     "sequence": 1,
+     "occurredAt": "2026-12-19T03:01:28.771433Z",
+     "actor": "VISITOR",
+     "type": "STATUS",
+     "message": "Quebrou a produção: Vazamento de conexões do banco"
+    },
+    {
+     "sequence": 2,
+     "occurredAt": "2026-12-19T03:01:29.392801Z",
+     "actor": "SYSTEM",
+     "type": "EVIDENCE",
+     "message": "Métricas e logs da loja coletados por MCP."
+    },
+    {
+     "sequence": 3,
+     "occurredAt": "2026-12-19T03:01:29.393607Z",
+     "actor": "TRIAGE",
+     "type": "STEP",
+     "message": "Primeira hipótese: Vazamento de conexões do banco (regras)"
+    },
+    {
+     "sequence": 4,
+     "occurredAt": "2026-12-19T03:01:29.417299Z",
+     "actor": "LIBRARIAN",
+     "type": "EVIDENCE",
+     "message": "Encontrou: Postmortem: Vazamento de conexões do banco (relevância 91%)"
+    },
+    {
+     "sequence": 5,
+     "occurredAt": "2026-12-19T03:01:29.417714Z",
+     "actor": "LIBRARIAN",
+     "type": "EVIDENCE",
+     "message": "Encontrou: Vazamento de conexões do banco de dados (relevância 90%)"
+    },
+    {
+     "sequence": 6,
+     "occurredAt": "2026-12-19T03:01:29.417993Z",
+     "actor": "INVESTIGATOR",
+     "type": "DIAGNOSIS",
+     "message": "Vazamento de conexões do banco (confiança 90%, regras): O pool ficou sem conexões livres: pedidos que falham não devolvem a conexão."
+    },
+    {
+     "sequence": 7,
+     "occurredAt": "2026-12-19T03:01:29.418233Z",
+     "actor": "REVIEWER",
+     "type": "STEP",
+     "message": "Aprovou o diagnóstico: O sintoma esperado está nas evidências."
+    },
+    {
+     "sequence": 8,
+     "occurredAt": "2026-12-19T03:01:29.419952Z",
+     "actor": "FIXER",
+     "type": "PATCH",
+     "message": "Não propôs mudança de código para este incidente."
+    },
+    {
+     "sequence": 9,
+     "occurredAt": "2026-12-19T03:01:29.420557Z",
+     "actor": "SYSTEM",
+     "type": "STATUS",
+     "message": "Aguardando aprovação humana para: Reciclar o pool de conexões"
+    }
+   ]
+  },
+  "approval": {
+   "incident": {
+    "id": "recorded-CONNECTION_LEAK",
+    "scenario": "CONNECTION_LEAK",
+    "status": "RESOLVED",
+    "openedAt": "2026-12-19T03:01:28.770671Z",
+    "updatedAt": "2026-12-19T03:01:31.218918Z",
+    "secondsToDiagnosis": 0,
+    "diagnosis": {
+     "rootCause": "CONNECTION_LEAK",
+     "title": "Vazamento de conexões do banco",
+     "component": "OrderStore",
+     "summary": "O pool ficou sem conexões livres: pedidos que falham não devolvem a conexão.",
+     "confidence": 0.9,
+     "citations": [
+      "logs"
+     ],
+     "mitigation": "Reciclar o pool de conexões",
+     "correct": true
+    },
+    "patch": null,
+    "tokens": 0,
+    "outcome": "As métricas voltaram ao normal depois da correção.",
+    "pullRequest": null
+   },
+   "events": [
+    {
+     "sequence": 10,
+     "occurredAt": "2026-12-19T03:01:31.200977Z",
+     "actor": "VISITOR",
+     "type": "STATUS",
+     "message": "Aprovou a correção: Reciclar o pool de conexões"
+    },
+    {
+     "sequence": 11,
+     "occurredAt": "2026-12-19T03:01:31.229360Z",
+     "actor": "OPERATOR",
+     "type": "STATUS",
+     "message": "As métricas voltaram ao normal depois da correção."
+    }
+   ]
+  },
+  "rejection": {
+   "incident": {
+    "id": "recorded-CONNECTION_LEAK",
+    "scenario": "CONNECTION_LEAK",
+    "status": "REJECTED",
+    "openedAt": "2026-12-19T03:01:28.770671Z",
+    "updatedAt": "2026-12-19T03:01:29.420330Z",
+    "secondsToDiagnosis": 0,
+    "diagnosis": {
+     "rootCause": "CONNECTION_LEAK",
+     "title": "Vazamento de conexões do banco",
+     "component": "OrderStore",
+     "summary": "O pool ficou sem conexões livres: pedidos que falham não devolvem a conexão.",
+     "confidence": 0.9,
+     "citations": [
+      "logs"
+     ],
+     "mitigation": "Reciclar o pool de conexões",
+     "correct": true
+    },
+    "patch": null,
+    "tokens": 0,
+    "outcome": "A loja foi restaurada sem a correção.",
+    "pullRequest": null
+   },
+   "events": [
+    {
+     "sequence": 10,
+     "occurredAt": "2026-12-19T03:01:35.176903Z",
+     "actor": "VISITOR",
+     "type": "STATUS",
+     "message": "Recusou a correção."
+    }
+   ]
+  }
+ },
+ "MISSING_TIMEOUT": {
+  "opened": {
+   "id": "recorded-MISSING_TIMEOUT",
+   "scenario": "MISSING_TIMEOUT",
+   "status": "INVESTIGATING",
+   "openedAt": "2026-12-19T03:01:36.689471Z",
+   "updatedAt": "2026-12-19T03:01:36.689471Z",
+   "secondsToDiagnosis": null,
+   "diagnosis": null,
+   "patch": null,
+   "tokens": 0,
+   "outcome": null,
+   "pullRequest": null
+  },
+  "investigation": {
+   "incident": {
+    "id": "recorded-MISSING_TIMEOUT",
+    "scenario": "MISSING_TIMEOUT",
+    "status": "AWAITING_APPROVAL",
+    "openedAt": "2026-12-19T03:01:36.689471Z",
+    "updatedAt": "2026-12-19T03:01:36.724821Z",
+    "secondsToDiagnosis": 0,
+    "diagnosis": {
+     "rootCause": "MISSING_TIMEOUT",
+     "title": "Chamada externa sem timeout",
+     "component": "PaymentDispatcher",
+     "summary": "Todos os workers de pagamento esperam o gateway sem limite de tempo e a fila cresce.",
+     "confidence": 0.9,
+     "citations": [
+      "metrics"
+     ],
+     "mitigation": "Cancelar as chamadas pendentes ao gateway",
+     "correct": true
+    },
+    "patch": null,
+    "tokens": 0,
+    "outcome": null,
+    "pullRequest": null
+   },
+   "events": [
+    {
+     "sequence": 1,
+     "occurredAt": "2026-12-19T03:01:36.690297Z",
+     "actor": "VISITOR",
+     "type": "STATUS",
+     "message": "Quebrou a produção: Chamada externa sem timeout"
+    },
+    {
+     "sequence": 2,
+     "occurredAt": "2026-12-19T03:01:36.705071Z",
+     "actor": "SYSTEM",
+     "type": "EVIDENCE",
+     "message": "Métricas e logs da loja coletados por MCP."
+    },
+    {
+     "sequence": 3,
+     "occurredAt": "2026-12-19T03:01:36.705422Z",
+     "actor": "TRIAGE",
+     "type": "STEP",
+     "message": "Primeira hipótese: Chamada externa sem timeout (regras)"
+    },
+    {
+     "sequence": 4,
+     "occurredAt": "2026-12-19T03:01:36.722574Z",
+     "actor": "LIBRARIAN",
+     "type": "EVIDENCE",
+     "message": "Encontrou: Chamada externa sem timeout (relevância 99%)"
+    },
+    {
+     "sequence": 5,
+     "occurredAt": "2026-12-19T03:01:36.722869Z",
+     "actor": "LIBRARIAN",
+     "type": "EVIDENCE",
+     "message": "Encontrou: Postmortem: Chamada externa sem timeout (relevância 94%)"
+    },
+    {
+     "sequence": 6,
+     "occurredAt": "2026-12-19T03:01:36.723022Z",
+     "actor": "INVESTIGATOR",
+     "type": "DIAGNOSIS",
+     "message": "Chamada externa sem timeout (confiança 90%, regras): Todos os workers de pagamento esperam o gateway sem limite de tempo e a fila cresce."
+    },
+    {
+     "sequence": 7,
+     "occurredAt": "2026-12-19T03:01:36.723142Z",
+     "actor": "REVIEWER",
+     "type": "STEP",
+     "message": "Aprovou o diagnóstico: O sintoma esperado está nas evidências."
+    },
+    {
+     "sequence": 8,
+     "occurredAt": "2026-12-19T03:01:36.724593Z",
+     "actor": "FIXER",
+     "type": "PATCH",
+     "message": "Não propôs mudança de código para este incidente."
+    },
+    {
+     "sequence": 9,
+     "occurredAt": "2026-12-19T03:01:36.725020Z",
+     "actor": "SYSTEM",
+     "type": "STATUS",
+     "message": "Aguardando aprovação humana para: Cancelar as chamadas pendentes ao gateway"
+    }
+   ]
+  },
+  "approval": {
+   "incident": {
+    "id": "recorded-MISSING_TIMEOUT",
+    "scenario": "MISSING_TIMEOUT",
+    "status": "RESOLVED",
+    "openedAt": "2026-12-19T03:01:36.689471Z",
+    "updatedAt": "2026-12-19T03:01:38.526409Z",
+    "secondsToDiagnosis": 0,
+    "diagnosis": {
+     "rootCause": "MISSING_TIMEOUT",
+     "title": "Chamada externa sem timeout",
+     "component": "PaymentDispatcher",
+     "summary": "Todos os workers de pagamento esperam o gateway sem limite de tempo e a fila cresce.",
+     "confidence": 0.9,
+     "citations": [
+      "metrics"
+     ],
+     "mitigation": "Cancelar as chamadas pendentes ao gateway",
+     "correct": true
+    },
+    "patch": null,
+    "tokens": 0,
+    "outcome": "As métricas voltaram ao normal depois da correção.",
+    "pullRequest": null
+   },
+   "events": [
+    {
+     "sequence": 10,
+     "occurredAt": "2026-12-19T03:01:38.515084Z",
+     "actor": "VISITOR",
+     "type": "STATUS",
+     "message": "Aprovou a correção: Cancelar as chamadas pendentes ao gateway"
+    },
+    {
+     "sequence": 11,
+     "occurredAt": "2026-12-19T03:01:38.538678Z",
+     "actor": "OPERATOR",
+     "type": "STATUS",
+     "message": "As métricas voltaram ao normal depois da correção."
+    }
+   ]
+  },
+  "rejection": {
+   "incident": {
+    "id": "recorded-MISSING_TIMEOUT",
+    "scenario": "MISSING_TIMEOUT",
+    "status": "REJECTED",
+    "openedAt": "2026-12-19T03:01:36.689471Z",
+    "updatedAt": "2026-12-19T03:01:36.724821Z",
+    "secondsToDiagnosis": 0,
+    "diagnosis": {
+     "rootCause": "MISSING_TIMEOUT",
+     "title": "Chamada externa sem timeout",
+     "component": "PaymentDispatcher",
+     "summary": "Todos os workers de pagamento esperam o gateway sem limite de tempo e a fila cresce.",
+     "confidence": 0.9,
+     "citations": [
+      "metrics"
+     ],
+     "mitigation": "Cancelar as chamadas pendentes ao gateway",
+     "correct": true
+    },
+    "patch": null,
+    "tokens": 0,
+    "outcome": "A loja foi restaurada sem a correção.",
+    "pullRequest": null
+   },
+   "events": [
+    {
+     "sequence": 10,
+     "occurredAt": "2026-12-19T03:01:41.872872Z",
+     "actor": "VISITOR",
+     "type": "STATUS",
+     "message": "Recusou a correção."
+    }
+   ]
+  }
+ }
+}

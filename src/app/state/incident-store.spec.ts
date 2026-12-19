@@ -1,22 +1,39 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { NEVER, Subject, of, throwError } from 'rxjs';
 import { Incident } from '../domain/incident';
-import { IncidentGateway, LabBusyError } from '../ports/incident-gateway';
-import { FakeGateway, SCOREBOARD, diagnosed, event, incident } from '../testing/fixtures';
+import { IncidentGateway, LabBusyError, RecordedIncidents } from '../ports/incident-gateway';
+import {
+  FakeGateway,
+  FakeRecordings,
+  SCOREBOARD,
+  diagnosed,
+  event,
+  incident,
+} from '../testing/fixtures';
 import { IncidentStore } from './incident-store';
+import { ShopMonitor } from './shop-monitor';
 
 const offline = throwError(() => new Error('offline'));
 
 describe('IncidentStore', () => {
+  const closed = signal(false);
   let gateway: FakeGateway;
+  let recordings: FakeRecordings;
   let store: IncidentStore;
   const checks = () => gateway.calls.filter((call) => call === 'active').length;
 
   beforeEach(() => {
     vi.useFakeTimers();
+    closed.set(false);
     gateway = new FakeGateway();
+    recordings = new FakeRecordings();
     TestBed.configureTestingModule({
-      providers: [{ provide: IncidentGateway, useValue: gateway }],
+      providers: [
+        { provide: IncidentGateway, useValue: gateway },
+        { provide: RecordedIncidents, useValue: recordings },
+        { provide: ShopMonitor, useValue: { closed } },
+      ],
     });
     store = TestBed.inject(IncidentStore);
   });
@@ -27,7 +44,7 @@ describe('IncidentStore', () => {
     gateway.latestResult = of([incident({ status: 'RESOLVED' })]);
 
     store.start();
-    vi.advanceTimersByTime(0);
+    TestBed.tick();
 
     expect(store.latest()).toHaveLength(1);
     expect(store.scoreboard()).toEqual(SCOREBOARD);
@@ -61,17 +78,70 @@ describe('IncidentStore', () => {
     expect(store.mine()).toBe(true);
   });
 
-  it('warns while offline and recovers by itself', () => {
+  it('warns when the server goes away and recovers by itself', () => {
     gateway.activeResult = offline;
-    gateway.latestResult = offline;
-    gateway.scoreboardResult = offline;
+    gateway.openResult = offline;
     store.start();
+    store.breakProduction('DEADLOCK');
     vi.advanceTimersByTime(0);
     expect(store.notice()).toContain('Sem conexão');
 
     gateway.activeResult = of(null);
     vi.advanceTimersByTime(5_000);
     expect(store.notice()).toBeNull();
+  });
+
+  it('loads the record when the shop opens', () => {
+    gateway.latestResult = offline;
+    gateway.scoreboardResult = offline;
+    store.start();
+    TestBed.tick();
+    expect(store.scoreboard()).toBeNull();
+    expect(store.notice()).toBeNull();
+
+    closed.set(true);
+    TestBed.tick();
+    gateway.scoreboardResult = of(SCOREBOARD);
+    expect(store.scoreboard()).toBeNull();
+
+    closed.set(false);
+    TestBed.tick();
+    expect(store.scoreboard()).toEqual(SCOREBOARD);
+  });
+
+  it('plays a recording while the shop is closed, without touching the server', () => {
+    closed.set(true);
+
+    store.breakProduction('DEADLOCK');
+    recordings.stream.next(event(1, { type: 'STATUS' }));
+    vi.runOnlyPendingTimers();
+    store.approve(diagnosed({ id: 'recorded-DEADLOCK' }));
+
+    expect(store.recorded()).toBe(true);
+    expect(store.mine()).toBe(false);
+    expect(store.incident()?.status).toBe('RESOLVED');
+    expect(recordings.calls).toEqual([
+      'open DEADLOCK',
+      'byId recorded-DEADLOCK',
+      'approve recorded-DEADLOCK',
+    ]);
+    expect(gateway.calls).not.toContain('open DEADLOCK');
+  });
+
+  it('goes back to the live shop after a recording', () => {
+    closed.set(true);
+    store.breakProduction('DEADLOCK');
+    store.reject(diagnosed({ id: 'recorded-DEADLOCK' }));
+    expect(recordings.calls).toContain('reject recorded-DEADLOCK');
+
+    store.leave();
+    closed.set(false);
+    gateway.activeResult = of(incident({ id: 'other' }));
+    store.start();
+    vi.advanceTimersByTime(0);
+
+    expect(store.incident()?.id).toBe('other');
+    expect(store.recorded()).toBe(false);
   });
 
   it('changes the status only after the visitor has seen the steps', () => {

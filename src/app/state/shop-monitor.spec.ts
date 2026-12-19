@@ -1,6 +1,6 @@
 import { DOCUMENT } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { of, throwError } from 'rxjs';
+import { NEVER, of, throwError } from 'rxjs';
 import { IncidentGateway } from '../ports/incident-gateway';
 import { FakeGateway, SHOP } from '../testing/fixtures';
 import { ShopMonitor } from './shop-monitor';
@@ -44,6 +44,24 @@ describe('ShopMonitor', () => {
     monitor.readNow();
     vi.advanceTimersByTime(0);
     expect(gateway.calls).toEqual(['shop', 'shop']);
+  });
+
+  it('says that the shop is closed only after some time without a reading', () => {
+    gateway.shopResult = of(null);
+    vi.advanceTimersByTime(3_900);
+    expect(monitor.closed()).toBe(false);
+    vi.advanceTimersByTime(200);
+    expect(monitor.closed()).toBe(true);
+
+    gateway.shopResult = of(SHOP);
+    vi.advanceTimersByTime(1_500);
+    expect(monitor.closed()).toBe(false);
+  });
+
+  it('also says it while the server has not answered yet', () => {
+    gateway.shopResult = NEVER;
+    vi.advanceTimersByTime(4_000);
+    expect(monitor.closed()).toBe(true);
   });
 
   it('rests while nobody is looking', () => {

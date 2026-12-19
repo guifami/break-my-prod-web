@@ -20,6 +20,9 @@ export class WarRoom {
   readonly phase = input.required<Phase>();
   readonly events = input.required<readonly TimelineEvent[]>();
   readonly shop = input.required<ShopStatus | null>();
+  /** It already happened. The live shop may still be closed. */
+  readonly recorded = input.required<boolean>();
+  readonly closed = input.required<boolean>();
   readonly mine = input.required<boolean>();
   readonly busy = input.required<boolean>();
   readonly behind = input.required<boolean>();

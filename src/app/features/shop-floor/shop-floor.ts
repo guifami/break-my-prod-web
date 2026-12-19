@@ -15,6 +15,7 @@ import { RoomFigure } from '../room-figure/room-figure';
 })
 export class ShopFloor {
   readonly shop = input.required<ShopStatus | null>();
+  readonly closed = input.required<boolean>();
   readonly busy = input.required<boolean>();
   readonly broke = output<Scenario>();
 

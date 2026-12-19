@@ -1,13 +1,22 @@
 import { registerLocaleData } from '@angular/common';
 import localePt from '@angular/common/locales/pt';
-import { LOCALE_ID } from '@angular/core';
+import { LOCALE_ID, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NEVER, of, throwError } from 'rxjs';
 import { App } from './app';
 import { Incident } from './domain/incident';
 import { ApiConfig } from './infrastructure/api-config';
-import { IncidentGateway } from './ports/incident-gateway';
-import { FakeGateway, SCOREBOARD, diagnosed, event, incident } from './testing/fixtures';
+import { IncidentGateway, RecordedIncidents } from './ports/incident-gateway';
+import { ShopMonitor } from './state/shop-monitor';
+import {
+  FakeGateway,
+  FakeRecordings,
+  SCOREBOARD,
+  SHOP,
+  diagnosed,
+  event,
+  incident,
+} from './testing/fixtures';
 import { Sharing } from './ui/sharing';
 
 registerLocaleData(localePt);
@@ -30,6 +39,7 @@ describe('App', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: IncidentGateway, useValue: gateway },
+        { provide: RecordedIncidents, useValue: new FakeRecordings() },
         { provide: ApiConfig, useValue: config },
         { provide: Sharing, useValue: sharing },
         { provide: LOCALE_ID, useValue: 'pt-BR' },
@@ -323,9 +333,49 @@ describe('App', () => {
   });
 
   it('warns when the server is offline', async () => {
+    gateway.openResult = throwError(() => new Error('offline'));
     gateway.activeResult = throwError(() => new Error('offline'));
     await open();
+    await click('Travar o estoque');
 
     expect(text('.toast')).toContain('Sem conexão com o servidor');
+  });
+
+  describe('while the shop is closed', () => {
+    const closed = signal(true);
+    const status = signal<typeof SHOP | null>(null);
+
+    beforeEach(() => {
+      closed.set(true);
+      status.set(null);
+      TestBed.overrideProvider(ShopMonitor, {
+        useValue: { closed, status, readNow: () => undefined },
+      });
+    });
+
+    it('explains the wait and offers the recordings', async () => {
+      await open();
+
+      expect(text('app-shop-floor')).toContain('A loja está abrindo');
+      expect(text('.sign')).toContain('Abrindo…');
+      await click('Ver a gravação');
+
+      expect(headline()).toBe('Travaram o estoque.');
+      expect(text('.recorded')).toContain('Um incidente real, de antes.');
+    });
+
+    it('tells when the live shop opens, and takes the visitor there', async () => {
+      await open();
+      await click('Ver a gravação');
+      closed.set(false);
+      status.set(SHOP);
+      await settle();
+      expect(page.querySelector('.scene .reading')).toBeNull();
+
+      await click('Quebrar de verdade');
+
+      expect(headline()).toContain('Derrube esta loja.');
+      expect(button('Lotar a memória').disabled).toBe(false);
+    });
   });
 });

@@ -1,8 +1,13 @@
 <div class="intro">
   <h1 tabindex="-1">Derrube esta loja. <span>A IA conserta.</span></h1>
-  <p>
-    Um sistema Java de verdade. Quebre uma sala e veja cinco agentes descobrirem a causa sem saber o
-    que você fez.
+  <p role="status">
+    @if (closed()) {
+      <strong>A loja está abrindo</strong> e isso leva alguns minutos. Enquanto isso, veja a
+      gravação de um incidente real.
+    } @else {
+      Um sistema Java de verdade. Quebre uma sala e veja cinco agentes descobrirem a causa sem saber
+      o que você fez.
+    }
   </p>
 </div>
 
@@ -12,7 +17,12 @@
       <app-agent-face [agent]="agent.actor" [asleep]="!busy()" />
     }
   </div>
-  <div class="sign">Mercadinho Java</div>
+  <div class="sign">
+    Mercadinho Java
+    @if (closed()) {
+      <span class="opening">Abrindo…</span>
+    }
+  </div>
   <div class="awning"></div>
   <ul>
     @for (room of rooms(); track room.scenario) {
@@ -33,7 +43,11 @@
             </span>
           </span>
           <span class="action">{{
-            busy() && chosen() === room.scenario ? 'Derrubando…' : room.action
+            closed()
+              ? 'Ver a gravação'
+              : busy() && chosen() === room.scenario
+                ? 'Derrubando…'
+                : room.action
           }}</span>
         </button>
       </li>

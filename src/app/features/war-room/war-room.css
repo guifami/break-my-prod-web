@@ -35,6 +35,30 @@
   font-variant-numeric: tabular-nums;
 }
 
+.recorded {
+  justify-self: start;
+  align-self: flex-start;
+  margin: 0;
+  padding: 8px 16px;
+  border: 3px solid var(--ink);
+  border-radius: 16px;
+  background: #fff;
+  font-size: 0.95rem;
+}
+
+.recorded button {
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 650 1em/1.2 var(--body);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
 h1 {
   font-size: clamp(2.2rem, 4.6vw, 4.4rem);
 }
@@ -87,6 +111,12 @@ h1 {
     grid-template-columns: 38% 1fr;
     gap: 14px;
     align-items: center;
+  }
+
+  .recorded {
+    grid-column: 1 / -1;
+    padding: 6px 12px;
+    font-size: 0.85rem;
   }
 
   :host(.broken) .reading {

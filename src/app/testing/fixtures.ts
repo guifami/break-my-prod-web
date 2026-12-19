@@ -1,6 +1,6 @@
 import { Observable, Subject, of } from 'rxjs';
 import { Incident, Scenario, Scoreboard, ShopStatus, TimelineEvent } from '../domain/incident';
-import { IncidentGateway } from '../ports/incident-gateway';
+import { IncidentGateway, RecordedIncidents } from '../ports/incident-gateway';
 
 export function incident(changes: Partial<Incident> = {}): Incident {
   return {
@@ -120,6 +120,38 @@ export class FakeGateway extends IncidentGateway {
 
   timeline(id: string): Observable<TimelineEvent> {
     this.calls.push(`timeline ${id}`);
+    return this.stream;
+  }
+}
+
+export const RECORDED = incident({ id: 'recorded-DEADLOCK' });
+
+/** Plays a recording that ends well, whatever the decision is. */
+export class FakeRecordings extends RecordedIncidents {
+  readonly calls: string[] = [];
+  readonly stream = new Subject<TimelineEvent>();
+
+  open(scenario: Scenario): Observable<Incident> {
+    this.calls.push(`open ${scenario}`);
+    return of(RECORDED);
+  }
+
+  approve(id: string): Observable<Incident> {
+    this.calls.push(`approve ${id}`);
+    return of(diagnosed({ id, status: 'RESOLVED' }));
+  }
+
+  reject(id: string): Observable<Incident> {
+    this.calls.push(`reject ${id}`);
+    return of(diagnosed({ id, status: 'REJECTED' }));
+  }
+
+  byId(id: string): Observable<Incident> {
+    this.calls.push(`byId ${id}`);
+    return of(diagnosed({ id }));
+  }
+
+  timeline(): Observable<TimelineEvent> {
     return this.stream;
   }
 }

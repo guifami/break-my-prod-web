@@ -21,7 +21,9 @@
         [incident]="incident"
         [phase]="scene().phase"
         [events]="store.events()"
-        [shop]="shop.status()"
+        [shop]="store.recorded() ? null : shop.status()"
+        [recorded]="store.recorded()"
+        [closed]="shop.closed()"
         [mine]="store.mine()"
         [busy]="store.busy()"
         [behind]="store.playback()!.behind()"
@@ -33,6 +35,7 @@
     } @else {
       <app-shop-floor
         [shop]="shop.status()"
+        [closed]="shop.closed()"
         [busy]="store.busy()"
         (broke)="store.breakProduction($event)"
       />

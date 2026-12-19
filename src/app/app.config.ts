@@ -10,7 +10,8 @@ import {
 } from '@angular/core';
 import { ApiConfig } from './infrastructure/api-config';
 import { HttpIncidentGateway } from './infrastructure/http-incident-gateway';
-import { IncidentGateway } from './ports/incident-gateway';
+import { JsonRecordedIncidents } from './infrastructure/json-recorded-incidents';
+import { IncidentGateway, RecordedIncidents } from './ports/incident-gateway';
 
 registerLocaleData(localePt);
 
@@ -21,5 +22,6 @@ export const appConfig: ApplicationConfig = {
     provideAppInitializer(() => inject(ApiConfig).load()),
     { provide: LOCALE_ID, useValue: 'pt-BR' },
     { provide: IncidentGateway, useClass: HttpIncidentGateway },
+    { provide: RecordedIncidents, useClass: JsonRecordedIncidents },
   ],
 };

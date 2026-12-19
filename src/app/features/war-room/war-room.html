@@ -1,4 +1,15 @@
 <section class="brief">
+  @if (recorded()) {
+    <p class="recorded" role="status">
+      <strong>Gravação</strong>
+      @if (closed()) {
+        Um incidente real, de antes. A loja ao vivo está abrindo.
+      } @else {
+        A loja ao vivo abriu.
+        <button type="button" (click)="left.emit()">Quebrar de verdade</button>
+      }
+    </p>
+  }
   <div class="scene">
     <app-room-figure
       [scenario]="part().scenario"
