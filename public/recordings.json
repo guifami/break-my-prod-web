@@ -4,8 +4,8 @@
    "id": "recorded-MEMORY_LEAK",
    "scenario": "MEMORY_LEAK",
    "status": "INVESTIGATING",
-   "openedAt": "2026-12-19T03:01:15.344117Z",
-   "updatedAt": "2026-12-19T03:01:15.344117Z",
+   "openedAt": "2026-12-19T03:28:12.896580595Z",
+   "updatedAt": "2026-12-19T03:28:12.896580595Z",
    "secondsToDiagnosis": null,
    "diagnosis": null,
    "patch": null,
@@ -18,86 +18,93 @@
     "id": "recorded-MEMORY_LEAK",
     "scenario": "MEMORY_LEAK",
     "status": "AWAITING_APPROVAL",
-    "openedAt": "2026-12-19T03:01:15.344117Z",
-    "updatedAt": "2026-12-19T03:01:15.392185Z",
-    "secondsToDiagnosis": 0,
+    "openedAt": "2026-12-19T03:28:12.896580595Z",
+    "updatedAt": "2026-12-19T03:28:28.415333365Z",
+    "secondsToDiagnosis": 15,
     "diagnosis": {
      "rootCause": "MEMORY_LEAK",
      "title": "Vazamento de memória",
      "component": "CartCache",
-     "summary": "O cache de carrinhos só cresce: nenhuma sessão é removida.",
-     "confidence": 0.9,
+     "summary": "O número de entradas no cache aumentou continuamente (3000) e a memória retida chegou a 30000 KB, sem nenhuma remoção registrada desde a inicialização. Os logs mostram avisos recorrentes de crescimento do cache e o runbook de vazamento de memória descreve exatamente esse padrão. Não há indícios de deadlock ou vazamento de conexões, indicando que o problema está no cache sem limite.",
+     "confidence": 0.95,
      "citations": [
-      "metrics"
+      "metrics",
+      "logs",
+      "runbook:vazamento-de-memoria"
      ],
      "mitigation": "Esvaziar o cache de carrinhos",
      "correct": true
     },
-    "patch": null,
-    "tokens": 0,
+    "patch": {
+     "path": "chaos-lab/src/main/java/io/breakmyprod/lab/shop/CartCache.java",
+     "original": "package io.breakmyprod.lab.shop;\n\nimport java.util.Map;\nimport java.util.concurrent.ConcurrentHashMap;\nimport org.slf4j.Logger;\nimport org.slf4j.LoggerFactory;\n\n/** Keeps the cart of each visitor session in memory. */\npublic class CartCache {\n\n    private static final Logger LOG = LoggerFactory.getLogger(CartCache.class);\n    private static final int REPORT_EVERY = 1_000;\n\n    private final Map<String, byte[]> cartsBySession = new ConcurrentHashMap<>();\n\n    public void remember(String sessionId, byte[] cart) {\n        cartsBySession.put(sessionId, cart);\n        if (cartsBySession.size() % REPORT_EVERY == 0) {\n            LOG.warn(\"CartCache holds {} sessions and {} KB, 0 sessions removed since startup\",\n                    entries(), retainedBytes() / 1024);\n        }\n    }\n\n    public int entries() {\n        return cartsBySession.size();\n    }\n\n    public long retainedBytes() {\n        return cartsBySession.values().stream().mapToLong(cart -> cart.length).sum();\n    }\n\n    public void clear() {\n        cartsBySession.clear();\n    }\n}\n",
+     "patched": "package io.breakmyprod.lab.shop;\n\nimport java.util.Map;\nimport java.util.concurrent.ConcurrentHashMap;\nimport org.slf4j.Logger;\nimport org.slf4j.LoggerFactory;\n\n/** Keeps the cart of each visitor session in memory. */\npublic class CartCache {\n\n    private static final Logger LOG = LoggerFactory.getLogger(CartCache.class);\n    private static final int REPORT_EVERY = 1_000;\n    // Limite máximo de sessões armazenadas no cache para evitar vazamento de memória\n    private static final int MAX_CAPACITY = 1_000;\n\n    private final Map<String, byte[]> cartsBySession = new ConcurrentHashMap<>();\n\n    public void remember(String sessionId, byte[] cart) {\n        cartsBySession.put(sessionId, cart);\n        // Evita crescimento ilimitado removendo uma entrada quando o limite é ultrapassado\n        if (cartsBySession.size() > MAX_CAPACITY) {\n            // Remove a primeira chave encontrada (qualquer entrada serve para liberar espaço)\n            String keyToRemove = cartsBySession.keySet().stream().findFirst().orElse(null);\n            if (keyToRemove != null) {\n                cartsBySession.remove(keyToRemove);\n            }\n        }\n        if (cartsBySession.size() % REPORT_EVERY == 0) {\n            LOG.warn(\"CartCache holds {} sessions and {} KB, 0 sessions removed since startup\",\n                    entries(), retainedBytes() / 1024);\n        }\n    }\n\n    public int entries() {\n        return cartsBySession.size();\n    }\n\n    public long retainedBytes() {\n        return cartsBySession.values().stream().mapToLong(cart -> cart.length).sum();\n    }\n\n    public void clear() {\n        cartsBySession.clear();\n    }\n}\n",
+     "explanation": "Foi adicionado um limite máximo de sessões (MAX_CAPACITY) e, ao excedê‑lo, o método remember remove a primeira chave encontrada, evitando o crescimento ilimitado do cache. Essa mudança elimina o vazamento de memória sem alterar a API pública."
+    },
+    "tokens": 4863,
     "outcome": null,
     "pullRequest": null
    },
    "events": [
     {
      "sequence": 1,
-     "occurredAt": "2026-12-19T03:01:15.345049Z",
+     "occurredAt": "2026-12-19T03:28:12.901302Z",
      "actor": "VISITOR",
      "type": "STATUS",
      "message": "Quebrou a produção: Vazamento de memória"
     },
     {
      "sequence": 2,
-     "occurredAt": "2026-12-19T03:01:15.364023Z",
+     "occurredAt": "2026-12-19T03:28:13.557691Z",
      "actor": "SYSTEM",
      "type": "EVIDENCE",
      "message": "Métricas e logs da loja coletados por MCP."
     },
     {
      "sequence": 3,
-     "occurredAt": "2026-12-19T03:01:15.364730Z",
+     "occurredAt": "2026-12-19T03:28:14.621728Z",
      "actor": "TRIAGE",
      "type": "STEP",
-     "message": "Primeira hipótese: Vazamento de memória (regras)"
+     "message": "Primeira hipótese: Vazamento de memória (@cf/openai/gpt-oss-20b)"
     },
     {
      "sequence": 4,
-     "occurredAt": "2026-12-19T03:01:15.389507Z",
-     "actor": "LIBRARIAN",
-     "type": "EVIDENCE",
-     "message": "Encontrou: Postmortem: Vazamento de memória (relevância 90%)"
-    },
-    {
-     "sequence": 5,
-     "occurredAt": "2026-12-19T03:01:15.389782Z",
+     "occurredAt": "2026-12-19T03:28:15.230693Z",
      "actor": "LIBRARIAN",
      "type": "EVIDENCE",
      "message": "Encontrou: Vazamento de memória em cache sem limite (relevância 87%)"
     },
     {
+     "sequence": 5,
+     "occurredAt": "2026-12-19T03:28:15.231585Z",
+     "actor": "LIBRARIAN",
+     "type": "EVIDENCE",
+     "message": "Encontrou: Vazamento de conexões do banco de dados (relevância 75%)"
+    },
+    {
      "sequence": 6,
-     "occurredAt": "2026-12-19T03:01:15.389904Z",
+     "occurredAt": "2026-12-19T03:28:19.415698Z",
      "actor": "INVESTIGATOR",
      "type": "DIAGNOSIS",
-     "message": "Vazamento de memória (confiança 90%, regras): O cache de carrinhos só cresce: nenhuma sessão é removida."
+     "message": "Vazamento de memória (confiança 95%, @cf/openai/gpt-oss-120b): O número de entradas no cache aumentou continuamente (3000) e a memória retida chegou a 30000 KB, sem nenhuma remoção registrada desde a inicialização. Os logs mostram avisos recorrentes de crescimento do cache e o runbook de vazamento de memória descreve exatamente esse padrão. Não há indícios de deadlock ou vazamento de conexões, indicando que o problema está no cache sem limite."
     },
     {
      "sequence": 7,
-     "occurredAt": "2026-12-19T03:01:15.390018Z",
+     "occurredAt": "2026-12-19T03:28:21.176459Z",
      "actor": "REVIEWER",
      "type": "STEP",
-     "message": "Aprovou o diagnóstico: O sintoma esperado está nas evidências."
+     "message": "Aprovou o diagnóstico: Aprovado: os sintomas de crescimento contínuo do número de entradas e da memória retida, sem remoções, correspondem ao padrão de vazamento de memória no CartCache."
     },
     {
      "sequence": 8,
-     "occurredAt": "2026-12-19T03:01:15.391976Z",
+     "occurredAt": "2026-12-19T03:28:28.413993Z",
      "actor": "FIXER",
      "type": "PATCH",
-     "message": "Não propôs mudança de código para este incidente."
+     "message": "Escreveu uma correção para CartCache.java"
     },
     {
      "sequence": 9,
-     "occurredAt": "2026-12-19T03:01:15.392356Z",
+     "occurredAt": "2026-12-19T03:28:28.417231Z",
      "actor": "SYSTEM",
      "type": "STATUS",
      "message": "Aguardando aprovação humana para: Esvaziar o cache de carrinhos"
@@ -109,37 +116,44 @@
     "id": "recorded-MEMORY_LEAK",
     "scenario": "MEMORY_LEAK",
     "status": "RESOLVED",
-    "openedAt": "2026-12-19T03:01:15.344117Z",
-    "updatedAt": "2026-12-19T03:01:17.192008Z",
-    "secondsToDiagnosis": 0,
+    "openedAt": "2026-12-19T03:28:12.896580595Z",
+    "updatedAt": "2026-12-19T03:28:31.021107521Z",
+    "secondsToDiagnosis": 15,
     "diagnosis": {
      "rootCause": "MEMORY_LEAK",
      "title": "Vazamento de memória",
      "component": "CartCache",
-     "summary": "O cache de carrinhos só cresce: nenhuma sessão é removida.",
-     "confidence": 0.9,
+     "summary": "O número de entradas no cache aumentou continuamente (3000) e a memória retida chegou a 30000 KB, sem nenhuma remoção registrada desde a inicialização. Os logs mostram avisos recorrentes de crescimento do cache e o runbook de vazamento de memória descreve exatamente esse padrão. Não há indícios de deadlock ou vazamento de conexões, indicando que o problema está no cache sem limite.",
+     "confidence": 0.95,
      "citations": [
-      "metrics"
+      "metrics",
+      "logs",
+      "runbook:vazamento-de-memoria"
      ],
      "mitigation": "Esvaziar o cache de carrinhos",
      "correct": true
     },
-    "patch": null,
-    "tokens": 0,
+    "patch": {
+     "path": "chaos-lab/src/main/java/io/breakmyprod/lab/shop/CartCache.java",
+     "original": "package io.breakmyprod.lab.shop;\n\nimport java.util.Map;\nimport java.util.concurrent.ConcurrentHashMap;\nimport org.slf4j.Logger;\nimport org.slf4j.LoggerFactory;\n\n/** Keeps the cart of each visitor session in memory. */\npublic class CartCache {\n\n    private static final Logger LOG = LoggerFactory.getLogger(CartCache.class);\n    private static final int REPORT_EVERY = 1_000;\n\n    private final Map<String, byte[]> cartsBySession = new ConcurrentHashMap<>();\n\n    public void remember(String sessionId, byte[] cart) {\n        cartsBySession.put(sessionId, cart);\n        if (cartsBySession.size() % REPORT_EVERY == 0) {\n            LOG.warn(\"CartCache holds {} sessions and {} KB, 0 sessions removed since startup\",\n                    entries(), retainedBytes() / 1024);\n        }\n    }\n\n    public int entries() {\n        return cartsBySession.size();\n    }\n\n    public long retainedBytes() {\n        return cartsBySession.values().stream().mapToLong(cart -> cart.length).sum();\n    }\n\n    public void clear() {\n        cartsBySession.clear();\n    }\n}\n",
+     "patched": "package io.breakmyprod.lab.shop;\n\nimport java.util.Map;\nimport java.util.concurrent.ConcurrentHashMap;\nimport org.slf4j.Logger;\nimport org.slf4j.LoggerFactory;\n\n/** Keeps the cart of each visitor session in memory. */\npublic class CartCache {\n\n    private static final Logger LOG = LoggerFactory.getLogger(CartCache.class);\n    private static final int REPORT_EVERY = 1_000;\n    // Limite máximo de sessões armazenadas no cache para evitar vazamento de memória\n    private static final int MAX_CAPACITY = 1_000;\n\n    private final Map<String, byte[]> cartsBySession = new ConcurrentHashMap<>();\n\n    public void remember(String sessionId, byte[] cart) {\n        cartsBySession.put(sessionId, cart);\n        // Evita crescimento ilimitado removendo uma entrada quando o limite é ultrapassado\n        if (cartsBySession.size() > MAX_CAPACITY) {\n            // Remove a primeira chave encontrada (qualquer entrada serve para liberar espaço)\n            String keyToRemove = cartsBySession.keySet().stream().findFirst().orElse(null);\n            if (keyToRemove != null) {\n                cartsBySession.remove(keyToRemove);\n            }\n        }\n        if (cartsBySession.size() % REPORT_EVERY == 0) {\n            LOG.warn(\"CartCache holds {} sessions and {} KB, 0 sessions removed since startup\",\n                    entries(), retainedBytes() / 1024);\n        }\n    }\n\n    public int entries() {\n        return cartsBySession.size();\n    }\n\n    public long retainedBytes() {\n        return cartsBySession.values().stream().mapToLong(cart -> cart.length).sum();\n    }\n\n    public void clear() {\n        cartsBySession.clear();\n    }\n}\n",
+     "explanation": "Foi adicionado um limite máximo de sessões (MAX_CAPACITY) e, ao excedê‑lo, o método remember remove a primeira chave encontrada, evitando o crescimento ilimitado do cache. Essa mudança elimina o vazamento de memória sem alterar a API pública."
+    },
+    "tokens": 4863,
     "outcome": "As métricas voltaram ao normal depois da correção.",
     "pullRequest": null
    },
    "events": [
     {
      "sequence": 10,
-     "occurredAt": "2026-12-19T03:01:17.177566Z",
+     "occurredAt": "2026-12-19T03:28:30.872894Z",
      "actor": "VISITOR",
      "type": "STATUS",
      "message": "Aprovou a correção: Esvaziar o cache de carrinhos"
     },
     {
      "sequence": 11,
-     "occurredAt": "2026-12-19T03:01:17.201152Z",
+     "occurredAt": "2026-12-19T03:28:31.321274Z",
      "actor": "OPERATOR",
      "type": "STATUS",
      "message": "As métricas voltaram ao normal depois da correção."
@@ -151,30 +165,37 @@
     "id": "recorded-MEMORY_LEAK",
     "scenario": "MEMORY_LEAK",
     "status": "REJECTED",
-    "openedAt": "2026-12-19T03:01:15.344117Z",
-    "updatedAt": "2026-12-19T03:01:15.392185Z",
-    "secondsToDiagnosis": 0,
+    "openedAt": "2026-12-19T03:28:12.896580595Z",
+    "updatedAt": "2026-12-19T03:28:28.415333365Z",
+    "secondsToDiagnosis": 15,
     "diagnosis": {
      "rootCause": "MEMORY_LEAK",
      "title": "Vazamento de memória",
      "component": "CartCache",
-     "summary": "O cache de carrinhos só cresce: nenhuma sessão é removida.",
-     "confidence": 0.9,
+     "summary": "O número de entradas no cache aumentou continuamente (3000) e a memória retida chegou a 30000 KB, sem nenhuma remoção registrada desde a inicialização. Os logs mostram avisos recorrentes de crescimento do cache e o runbook de vazamento de memória descreve exatamente esse padrão. Não há indícios de deadlock ou vazamento de conexões, indicando que o problema está no cache sem limite.",
+     "confidence": 0.95,
      "citations": [
-      "metrics"
+      "metrics",
+      "logs",
+      "runbook:vazamento-de-memoria"
      ],
      "mitigation": "Esvaziar o cache de carrinhos",
      "correct": true
     },
-    "patch": null,
-    "tokens": 0,
+    "patch": {
+     "path": "chaos-lab/src/main/java/io/breakmyprod/lab/shop/CartCache.java",
+     "original": "package io.breakmyprod.lab.shop;\n\nimport java.util.Map;\nimport java.util.concurrent.ConcurrentHashMap;\nimport org.slf4j.Logger;\nimport org.slf4j.LoggerFactory;\n\n/** Keeps the cart of each visitor session in memory. */\npublic class CartCache {\n\n    private static final Logger LOG = LoggerFactory.getLogger(CartCache.class);\n    private static final int REPORT_EVERY = 1_000;\n\n    private final Map<String, byte[]> cartsBySession = new ConcurrentHashMap<>();\n\n    public void remember(String sessionId, byte[] cart) {\n        cartsBySession.put(sessionId, cart);\n        if (cartsBySession.size() % REPORT_EVERY == 0) {\n            LOG.warn(\"CartCache holds {} sessions and {} KB, 0 sessions removed since startup\",\n                    entries(), retainedBytes() / 1024);\n        }\n    }\n\n    public int entries() {\n        return cartsBySession.size();\n    }\n\n    public long retainedBytes() {\n        return cartsBySession.values().stream().mapToLong(cart -> cart.length).sum();\n    }\n\n    public void clear() {\n        cartsBySession.clear();\n    }\n}\n",
+     "patched": "package io.breakmyprod.lab.shop;\n\nimport java.util.Map;\nimport java.util.concurrent.ConcurrentHashMap;\nimport org.slf4j.Logger;\nimport org.slf4j.LoggerFactory;\n\n/** Keeps the cart of each visitor session in memory. */\npublic class CartCache {\n\n    private static final Logger LOG = LoggerFactory.getLogger(CartCache.class);\n    private static final int REPORT_EVERY = 1_000;\n    // Limite máximo de sessões armazenadas no cache para evitar vazamento de memória\n    private static final int MAX_CAPACITY = 1_000;\n\n    private final Map<String, byte[]> cartsBySession = new ConcurrentHashMap<>();\n\n    public void remember(String sessionId, byte[] cart) {\n        cartsBySession.put(sessionId, cart);\n        // Evita crescimento ilimitado removendo uma entrada quando o limite é ultrapassado\n        if (cartsBySession.size() > MAX_CAPACITY) {\n            // Remove a primeira chave encontrada (qualquer entrada serve para liberar espaço)\n            String keyToRemove = cartsBySession.keySet().stream().findFirst().orElse(null);\n            if (keyToRemove != null) {\n                cartsBySession.remove(keyToRemove);\n            }\n        }\n        if (cartsBySession.size() % REPORT_EVERY == 0) {\n            LOG.warn(\"CartCache holds {} sessions and {} KB, 0 sessions removed since startup\",\n                    entries(), retainedBytes() / 1024);\n        }\n    }\n\n    public int entries() {\n        return cartsBySession.size();\n    }\n\n    public long retainedBytes() {\n        return cartsBySession.values().stream().mapToLong(cart -> cart.length).sum();\n    }\n\n    public void clear() {\n        cartsBySession.clear();\n    }\n}\n",
+     "explanation": "Foi adicionado um limite máximo de sessões (MAX_CAPACITY) e, ao excedê‑lo, o método remember remove a primeira chave encontrada, evitando o crescimento ilimitado do cache. Essa mudança elimina o vazamento de memória sem alterar a API pública."
+    },
+    "tokens": 4863,
     "outcome": "A loja foi restaurada sem a correção.",
     "pullRequest": null
    },
    "events": [
     {
      "sequence": 10,
-     "occurredAt": "2026-12-19T03:01:20.543327Z",
+     "occurredAt": "2026-12-19T03:28:54.773896Z",
      "actor": "VISITOR",
      "type": "STATUS",
      "message": "Recusou a correção."
@@ -187,8 +208,8 @@
    "id": "recorded-DEADLOCK",
    "scenario": "DEADLOCK",
    "status": "INVESTIGATING",
-   "openedAt": "2026-12-19T03:01:22.059803Z",
-   "updatedAt": "2026-12-19T03:01:22.059803Z",
+   "openedAt": "2026-12-19T03:28:57.550958169Z",
+   "updatedAt": "2026-12-19T03:28:57.550958169Z",
    "secondsToDiagnosis": null,
    "diagnosis": null,
    "patch": null,
@@ -201,86 +222,93 @@
     "id": "recorded-DEADLOCK",
     "scenario": "DEADLOCK",
     "status": "AWAITING_APPROVAL",
-    "openedAt": "2026-12-19T03:01:22.059803Z",
-    "updatedAt": "2026-12-19T03:01:22.306901Z",
-    "secondsToDiagnosis": 0,
+    "openedAt": "2026-12-19T03:28:57.550958169Z",
+    "updatedAt": "2026-12-19T03:29:24.248497371Z",
+    "secondsToDiagnosis": 26,
     "diagnosis": {
      "rootCause": "DEADLOCK",
      "title": "Deadlock entre threads",
      "component": "StockTransfer",
-     "summary": "A JVM encontrou threads presas esperando uma pela outra nas transferências de estoque.",
-     "confidence": 0.9,
+     "summary": "Dois threads de workers (stock-worker-1 e stock-worker-2) travaram locks nos armazéns opostos (warehouse-north e warehouse-south) e ficaram aguardando o lock do outro, gerando um deadlock de 2 threads conforme a métrica jvm.threads.deadlocked=2.0. O bloqueio impede a conclusão das transferências de estoque.",
+     "confidence": 0.98,
      "citations": [
-      "metrics"
+      "metrics",
+      "logs",
+      "postmortem:DEADLOCK"
      ],
      "mitigation": "Interromper as threads travadas",
      "correct": true
     },
-    "patch": null,
-    "tokens": 0,
+    "patch": {
+     "path": "chaos-lab/src/main/java/io/breakmyprod/lab/shop/StockTransfer.java",
+     "original": "package io.breakmyprod.lab.shop;\n\nimport org.slf4j.Logger;\nimport org.slf4j.LoggerFactory;\n\n/** Moves stock from one warehouse to another. */\npublic class StockTransfer {\n\n    private static final Logger LOG = LoggerFactory.getLogger(StockTransfer.class);\n\n    public void transfer(Warehouse from, Warehouse to, int quantity) throws InterruptedException {\n        LOG.info(\"Moving {} items from {} to {}\", quantity, from.name(), to.name());\n        from.lock().lockInterruptibly();\n        try {\n            int available = from.scan();\n            LOG.info(\"{} locked with {} items, now waiting for {}\", from.name(), available, to.name());\n            to.lock().lockInterruptibly();\n            try {\n                from.add(-quantity);\n                to.add(quantity);\n                LOG.info(\"Moved {} items from {} to {}\", quantity, from.name(), to.name());\n            } finally {\n                to.lock().unlock();\n            }\n        } finally {\n            from.lock().unlock();\n        }\n    }\n}\n",
+     "patched": "package io.breakmyprod.lab.shop;\n\nimport org.slf4j.Logger;\nimport org.slf4j.LoggerFactory;\n\n/** Moves stock from one warehouse to another. */\npublic class StockTransfer {\n\n    private static final Logger LOG = LoggerFactory.getLogger(StockTransfer.class);\n\n    public void transfer(Warehouse from, Warehouse to, int quantity) throws InterruptedException {\n        LOG.info(\"Moving {} items from {} to {}\", quantity, from.name(), to.name());\n\n        // Determine a consistent lock ordering to avoid deadlock\n        Warehouse first = from;\n        Warehouse second = to;\n        if (first.name().compareTo(second.name()) > 0) {\n            Warehouse tmp = first;\n            first = second;\n            second = tmp;\n        }\n\n        // Acquire the first lock\n        first.lock().lockInterruptibly();\n        try {\n            // Acquire the second lock\n            second.lock().lockInterruptibly();\n            try {\n                int available = from.scan();\n                LOG.info(\"{} locked with {} items, now waiting for {}\", from.name(), available, to.name());\n                from.add(-quantity);\n                to.add(quantity);\n                LOG.info(\"Moved {} items from {} to {}\", quantity, from.name(), to.name());\n            } finally {\n                second.lock().unlock();\n            }\n        } finally {\n            first.lock().unlock();\n        }\n    }\n}\n",
+     "explanation": "Alterei a ordem de aquisição dos locks para seguir uma ordem fixa baseada no nome dos armazéns, evitando deadlock quando duas transferências ocorrem em sentidos opostos. O código agora bloqueia primeiro o armazém com nome menor e depois o outro, garantindo liberação correta dos locks."
+    },
+    "tokens": 4842,
     "outcome": null,
     "pullRequest": null
    },
    "events": [
     {
      "sequence": 1,
-     "occurredAt": "2026-12-19T03:01:22.060600Z",
+     "occurredAt": "2026-12-19T03:28:57.551557Z",
      "actor": "VISITOR",
      "type": "STATUS",
      "message": "Quebrou a produção: Deadlock entre threads"
     },
     {
      "sequence": 2,
-     "occurredAt": "2026-12-19T03:01:22.280137Z",
+     "occurredAt": "2026-12-19T03:28:57.821167Z",
      "actor": "SYSTEM",
      "type": "EVIDENCE",
      "message": "Métricas e logs da loja coletados por MCP."
     },
     {
      "sequence": 3,
-     "occurredAt": "2026-12-19T03:01:22.281242Z",
+     "occurredAt": "2026-12-19T03:28:58.123593Z",
      "actor": "TRIAGE",
      "type": "STEP",
-     "message": "Primeira hipótese: Deadlock entre threads (regras)"
+     "message": "Primeira hipótese: Deadlock entre threads (@cf/openai/gpt-oss-20b)"
     },
     {
      "sequence": 4,
-     "occurredAt": "2026-12-19T03:01:22.304235Z",
+     "occurredAt": "2026-12-19T03:28:58.319979Z",
      "actor": "LIBRARIAN",
      "type": "EVIDENCE",
-     "message": "Encontrou: Postmortem: Deadlock entre threads (relevância 92%)"
+     "message": "Encontrou: Postmortem: Deadlock entre threads (relevância 93%)"
     },
     {
      "sequence": 5,
-     "occurredAt": "2026-12-19T03:01:22.304601Z",
+     "occurredAt": "2026-12-19T03:28:58.320824Z",
      "actor": "LIBRARIAN",
      "type": "EVIDENCE",
      "message": "Encontrou: Deadlock entre threads por ordem de locks (relevância 84%)"
     },
     {
      "sequence": 6,
-     "occurredAt": "2026-12-19T03:01:22.304812Z",
+     "occurredAt": "2026-12-19T03:29:03.106899Z",
      "actor": "INVESTIGATOR",
      "type": "DIAGNOSIS",
-     "message": "Deadlock entre threads (confiança 90%, regras): A JVM encontrou threads presas esperando uma pela outra nas transferências de estoque."
+     "message": "Deadlock entre threads (confiança 98%, @cf/openai/gpt-oss-120b): Dois threads de workers (stock-worker-1 e stock-worker-2) travaram locks nos armazéns opostos (warehouse-north e warehouse-south) e ficaram aguardando o lock do outro, gerando um deadlock de 2 threads conforme a métrica jvm.threads.deadlocked=2.0. O bloqueio impede a conclusão das transferências de estoque."
     },
     {
      "sequence": 7,
-     "occurredAt": "2026-12-19T03:01:22.304993Z",
+     "occurredAt": "2026-12-19T03:29:07.911712Z",
      "actor": "REVIEWER",
      "type": "STEP",
-     "message": "Aprovou o diagnóstico: O sintoma esperado está nas evidências."
+     "message": "Aprovou o diagnóstico: Aprovado: logs, métrica jvm.threads.deadlocked e postmortem confirmam deadlock nos threads do StockTransfer, explicando os sintomas observados."
     },
     {
      "sequence": 8,
-     "occurredAt": "2026-12-19T03:01:22.306575Z",
+     "occurredAt": "2026-12-19T03:29:24.247641Z",
      "actor": "FIXER",
      "type": "PATCH",
-     "message": "Não propôs mudança de código para este incidente."
+     "message": "Escreveu uma correção para StockTransfer.java"
     },
     {
      "sequence": 9,
-     "occurredAt": "2026-12-19T03:01:22.307115Z",
+     "occurredAt": "2026-12-19T03:29:24.249005Z",
      "actor": "SYSTEM",
      "type": "STATUS",
      "message": "Aguardando aprovação humana para: Interromper as threads travadas"
@@ -292,37 +320,44 @@
     "id": "recorded-DEADLOCK",
     "scenario": "DEADLOCK",
     "status": "RESOLVED",
-    "openedAt": "2026-12-19T03:01:22.059803Z",
-    "updatedAt": "2026-12-19T03:01:23.898866Z",
-    "secondsToDiagnosis": 0,
+    "openedAt": "2026-12-19T03:28:57.550958169Z",
+    "updatedAt": "2026-12-19T03:29:26.420765676Z",
+    "secondsToDiagnosis": 26,
     "diagnosis": {
      "rootCause": "DEADLOCK",
      "title": "Deadlock entre threads",
      "component": "StockTransfer",
-     "summary": "A JVM encontrou threads presas esperando uma pela outra nas transferências de estoque.",
-     "confidence": 0.9,
+     "summary": "Dois threads de workers (stock-worker-1 e stock-worker-2) travaram locks nos armazéns opostos (warehouse-north e warehouse-south) e ficaram aguardando o lock do outro, gerando um deadlock de 2 threads conforme a métrica jvm.threads.deadlocked=2.0. O bloqueio impede a conclusão das transferências de estoque.",
+     "confidence": 0.98,
      "citations": [
-      "metrics"
+      "metrics",
+      "logs",
+      "postmortem:DEADLOCK"
      ],
      "mitigation": "Interromper as threads travadas",
      "correct": true
     },
-    "patch": null,
-    "tokens": 0,
+    "patch": {
+     "path": "chaos-lab/src/main/java/io/breakmyprod/lab/shop/StockTransfer.java",
+     "original": "package io.breakmyprod.lab.shop;\n\nimport org.slf4j.Logger;\nimport org.slf4j.LoggerFactory;\n\n/** Moves stock from one warehouse to another. */\npublic class StockTransfer {\n\n    private static final Logger LOG = LoggerFactory.getLogger(StockTransfer.class);\n\n    public void transfer(Warehouse from, Warehouse to, int quantity) throws InterruptedException {\n        LOG.info(\"Moving {} items from {} to {}\", quantity, from.name(), to.name());\n        from.lock().lockInterruptibly();\n        try {\n            int available = from.scan();\n            LOG.info(\"{} locked with {} items, now waiting for {}\", from.name(), available, to.name());\n            to.lock().lockInterruptibly();\n            try {\n                from.add(-quantity);\n                to.add(quantity);\n                LOG.info(\"Moved {} items from {} to {}\", quantity, from.name(), to.name());\n            } finally {\n                to.lock().unlock();\n            }\n        } finally {\n            from.lock().unlock();\n        }\n    }\n}\n",
+     "patched": "package io.breakmyprod.lab.shop;\n\nimport org.slf4j.Logger;\nimport org.slf4j.LoggerFactory;\n\n/** Moves stock from one warehouse to another. */\npublic class StockTransfer {\n\n    private static final Logger LOG = LoggerFactory.getLogger(StockTransfer.class);\n\n    public void transfer(Warehouse from, Warehouse to, int quantity) throws InterruptedException {\n        LOG.info(\"Moving {} items from {} to {}\", quantity, from.name(), to.name());\n\n        // Determine a consistent lock ordering to avoid deadlock\n        Warehouse first = from;\n        Warehouse second = to;\n        if (first.name().compareTo(second.name()) > 0) {\n            Warehouse tmp = first;\n            first = second;\n            second = tmp;\n        }\n\n        // Acquire the first lock\n        first.lock().lockInterruptibly();\n        try {\n            // Acquire the second lock\n            second.lock().lockInterruptibly();\n            try {\n                int available = from.scan();\n                LOG.info(\"{} locked with {} items, now waiting for {}\", from.name(), available, to.name());\n                from.add(-quantity);\n                to.add(quantity);\n                LOG.info(\"Moved {} items from {} to {}\", quantity, from.name(), to.name());\n            } finally {\n                second.lock().unlock();\n            }\n        } finally {\n            first.lock().unlock();\n        }\n    }\n}\n",
+     "explanation": "Alterei a ordem de aquisição dos locks para seguir uma ordem fixa baseada no nome dos armazéns, evitando deadlock quando duas transferências ocorrem em sentidos opostos. O código agora bloqueia primeiro o armazém com nome menor e depois o outro, garantindo liberação correta dos locks."
+    },
+    "tokens": 4842,
     "outcome": "As métricas voltaram ao normal depois da correção.",
     "pullRequest": null
    },
    "events": [
     {
      "sequence": 10,
-     "occurredAt": "2026-12-19T03:01:23.876304Z",
+     "occurredAt": "2026-12-19T03:29:26.205456Z",
      "actor": "VISITOR",
      "type": "STATUS",
      "message": "Aprovou a correção: Interromper as threads travadas"
     },
     {
      "sequence": 11,
-     "occurredAt": "2026-12-19T03:01:23.909891Z",
+     "occurredAt": "2026-12-19T03:29:26.783834Z",
      "actor": "OPERATOR",
      "type": "STATUS",
      "message": "As métricas voltaram ao normal depois da correção."
@@ -334,30 +369,37 @@
     "id": "recorded-DEADLOCK",
     "scenario": "DEADLOCK",
     "status": "REJECTED",
-    "openedAt": "2026-12-19T03:01:22.059803Z",
-    "updatedAt": "2026-12-19T03:01:22.306901Z",
-    "secondsToDiagnosis": 0,
+    "openedAt": "2026-12-19T03:28:57.550958169Z",
+    "updatedAt": "2026-12-19T03:29:24.248497371Z",
+    "secondsToDiagnosis": 26,
     "diagnosis": {
      "rootCause": "DEADLOCK",
      "title": "Deadlock entre threads",
      "component": "StockTransfer",
-     "summary": "A JVM encontrou threads presas esperando uma pela outra nas transferências de estoque.",
-     "confidence": 0.9,
+     "summary": "Dois threads de workers (stock-worker-1 e stock-worker-2) travaram locks nos armazéns opostos (warehouse-north e warehouse-south) e ficaram aguardando o lock do outro, gerando um deadlock de 2 threads conforme a métrica jvm.threads.deadlocked=2.0. O bloqueio impede a conclusão das transferências de estoque.",
+     "confidence": 0.98,
      "citations": [
-      "metrics"
+      "metrics",
+      "logs",
+      "postmortem:DEADLOCK"
      ],
      "mitigation": "Interromper as threads travadas",
      "correct": true
     },
-    "patch": null,
-    "tokens": 0,
+    "patch": {
+     "path": "chaos-lab/src/main/java/io/breakmyprod/lab/shop/StockTransfer.java",
+     "original": "package io.breakmyprod.lab.shop;\n\nimport org.slf4j.Logger;\nimport org.slf4j.LoggerFactory;\n\n/** Moves stock from one warehouse to another. */\npublic class StockTransfer {\n\n    private static final Logger LOG = LoggerFactory.getLogger(StockTransfer.class);\n\n    public void transfer(Warehouse from, Warehouse to, int quantity) throws InterruptedException {\n        LOG.info(\"Moving {} items from {} to {}\", quantity, from.name(), to.name());\n        from.lock().lockInterruptibly();\n        try {\n            int available = from.scan();\n            LOG.info(\"{} locked with {} items, now waiting for {}\", from.name(), available, to.name());\n            to.lock().lockInterruptibly();\n            try {\n                from.add(-quantity);\n                to.add(quantity);\n                LOG.info(\"Moved {} items from {} to {}\", quantity, from.name(), to.name());\n            } finally {\n                to.lock().unlock();\n            }\n        } finally {\n            from.lock().unlock();\n        }\n    }\n}\n",
+     "patched": "package io.breakmyprod.lab.shop;\n\nimport org.slf4j.Logger;\nimport org.slf4j.LoggerFactory;\n\n/** Moves stock from one warehouse to another. */\npublic class StockTransfer {\n\n    private static final Logger LOG = LoggerFactory.getLogger(StockTransfer.class);\n\n    public void transfer(Warehouse from, Warehouse to, int quantity) throws InterruptedException {\n        LOG.info(\"Moving {} items from {} to {}\", quantity, from.name(), to.name());\n\n        // Determine a consistent lock ordering to avoid deadlock\n        Warehouse first = from;\n        Warehouse second = to;\n        if (first.name().compareTo(second.name()) > 0) {\n            Warehouse tmp = first;\n            first = second;\n            second = tmp;\n        }\n\n        // Acquire the first lock\n        first.lock().lockInterruptibly();\n        try {\n            // Acquire the second lock\n            second.lock().lockInterruptibly();\n            try {\n                int available = from.scan();\n                LOG.info(\"{} locked with {} items, now waiting for {}\", from.name(), available, to.name());\n                from.add(-quantity);\n                to.add(quantity);\n                LOG.info(\"Moved {} items from {} to {}\", quantity, from.name(), to.name());\n            } finally {\n                second.lock().unlock();\n            }\n        } finally {\n            first.lock().unlock();\n        }\n    }\n}\n",
+     "explanation": "Alterei a ordem de aquisição dos locks para seguir uma ordem fixa baseada no nome dos armazéns, evitando deadlock quando duas transferências ocorrem em sentidos opostos. O código agora bloqueia primeiro o armazém com nome menor e depois o outro, garantindo liberação correta dos locks."
+    },
+    "tokens": 4842,
     "outcome": "A loja foi restaurada sem a correção.",
     "pullRequest": null
    },
    "events": [
     {
      "sequence": 10,
-     "occurredAt": "2026-12-19T03:01:27.254872Z",
+     "occurredAt": "2026-12-19T03:29:59.081876Z",
      "actor": "VISITOR",
      "type": "STATUS",
      "message": "Recusou a correção."
@@ -370,8 +412,8 @@
    "id": "recorded-CONNECTION_LEAK",
    "scenario": "CONNECTION_LEAK",
    "status": "INVESTIGATING",
-   "openedAt": "2026-12-19T03:01:28.770671Z",
-   "updatedAt": "2026-12-19T03:01:28.770671Z",
+   "openedAt": "2026-12-19T03:30:01.599570895Z",
+   "updatedAt": "2026-12-19T03:30:01.599570895Z",
    "secondsToDiagnosis": null,
    "diagnosis": null,
    "patch": null,
@@ -384,86 +426,100 @@
     "id": "recorded-CONNECTION_LEAK",
     "scenario": "CONNECTION_LEAK",
     "status": "AWAITING_APPROVAL",
-    "openedAt": "2026-12-19T03:01:28.770671Z",
-    "updatedAt": "2026-12-19T03:01:29.420330Z",
-    "secondsToDiagnosis": 0,
+    "openedAt": "2026-12-19T03:30:01.599570895Z",
+    "updatedAt": "2026-12-19T03:30:29.024608479Z",
+    "secondsToDiagnosis": 27,
     "diagnosis": {
      "rootCause": "CONNECTION_LEAK",
      "title": "Vazamento de conexões do banco",
      "component": "OrderStore",
-     "summary": "O pool ficou sem conexões livres: pedidos que falham não devolvem a conexão.",
-     "confidence": 0.9,
+     "summary": "Exceções de SQL por cliente nulo impedem o fechamento da conexão e do PreparedStatement, causando vazamento de conexões; o pool atinge o máximo (3) e novas requisições falham com timeout. O código não fecha recursos no bloco catch, confirmando o vazamento.",
+     "confidence": 0.92,
      "citations": [
-      "logs"
+      "metrics",
+      "logs",
+      "tool:read_source"
      ],
      "mitigation": "Reciclar o pool de conexões",
      "correct": true
     },
-    "patch": null,
-    "tokens": 0,
+    "patch": {
+     "path": "chaos-lab/src/main/java/io/breakmyprod/lab/shop/OrderStore.java",
+     "original": "package io.breakmyprod.lab.shop;\n\nimport java.sql.Connection;\nimport java.sql.PreparedStatement;\nimport java.sql.SQLException;\nimport javax.sql.DataSource;\nimport org.slf4j.Logger;\nimport org.slf4j.LoggerFactory;\n\n/** Saves orders in the shop database. */\npublic class OrderStore {\n\n    private static final Logger LOG = LoggerFactory.getLogger(OrderStore.class);\n\n    private final DataSource dataSource;\n\n    public OrderStore(DataSource dataSource) {\n        this.dataSource = dataSource;\n    }\n\n    public void save(String orderId, String customer) throws SQLException {\n        try {\n            Connection connection = dataSource.getConnection();\n            PreparedStatement insert = connection.prepareStatement(\"INSERT INTO orders (id, customer) VALUES (?, ?)\");\n            insert.setString(1, orderId);\n            insert.setString(2, customer);\n            insert.executeUpdate();\n            insert.close();\n            connection.close();\n        } catch (SQLException failure) {\n            LOG.error(\"Order {} was not saved: {}\", orderId, failure.getMessage());\n            throw failure;\n        }\n    }\n}\n",
+     "patched": "package io.breakmyprod.lab.shop;\n\nimport java.sql.Connection;\nimport java.sql.PreparedStatement;\nimport java.sql.SQLException;\nimport javax.sql.DataSource;\nimport org.slf4j.Logger;\nimport org.slf4j.LoggerFactory;\n\n/** Saves orders in the shop database. */\npublic class OrderStore {\n\n    private static final Logger LOG = LoggerFactory.getLogger(OrderStore.class);\n\n    private final DataSource dataSource;\n\n    public OrderStore(DataSource dataSource) {\n        this.dataSource = dataSource;\n    }\n\n    public void save(String orderId, String customer) throws SQLException {\n        try (Connection connection = dataSource.getConnection();\n             PreparedStatement insert = connection.prepareStatement(\"INSERT INTO orders (id, customer) VALUES (?, ?)\")) {\n            insert.setString(1, orderId);\n            insert.setString(2, customer);\n            insert.executeUpdate();\n        } catch (SQLException failure) {\n            LOG.error(\"Order {} was not saved: {}\", orderId, failure.getMessage());\n            throw failure;\n        }\n    }\n}\n",
+     "explanation": "O método save agora usa try-with-resources para garantir que Connection e PreparedStatement sejam fechados mesmo em caso de exceção, eliminando o vazamento de conexões."
+    },
+    "tokens": 8189,
     "outcome": null,
     "pullRequest": null
    },
    "events": [
     {
      "sequence": 1,
-     "occurredAt": "2026-12-19T03:01:28.771433Z",
+     "occurredAt": "2026-12-19T03:30:01.600206Z",
      "actor": "VISITOR",
      "type": "STATUS",
      "message": "Quebrou a produção: Vazamento de conexões do banco"
     },
     {
      "sequence": 2,
-     "occurredAt": "2026-12-19T03:01:29.392801Z",
+     "occurredAt": "2026-12-19T03:30:02.377416Z",
      "actor": "SYSTEM",
      "type": "EVIDENCE",
      "message": "Métricas e logs da loja coletados por MCP."
     },
     {
      "sequence": 3,
-     "occurredAt": "2026-12-19T03:01:29.393607Z",
+     "occurredAt": "2026-12-19T03:30:05.879433Z",
      "actor": "TRIAGE",
      "type": "STEP",
-     "message": "Primeira hipótese: Vazamento de conexões do banco (regras)"
+     "message": "Primeira hipótese: Vazamento de conexões do banco (@cf/openai/gpt-oss-20b)"
     },
     {
      "sequence": 4,
-     "occurredAt": "2026-12-19T03:01:29.417299Z",
+     "occurredAt": "2026-12-19T03:30:06.198382Z",
      "actor": "LIBRARIAN",
      "type": "EVIDENCE",
-     "message": "Encontrou: Postmortem: Vazamento de conexões do banco (relevância 91%)"
+     "message": "Encontrou: Vazamento de conexões do banco de dados (relevância 93%)"
     },
     {
      "sequence": 5,
-     "occurredAt": "2026-12-19T03:01:29.417714Z",
+     "occurredAt": "2026-12-19T03:30:06.199103Z",
      "actor": "LIBRARIAN",
      "type": "EVIDENCE",
-     "message": "Encontrou: Vazamento de conexões do banco de dados (relevância 90%)"
+     "message": "Encontrou: Vazamento de memória em cache sem limite (relevância 79%)"
     },
     {
      "sequence": 6,
-     "occurredAt": "2026-12-19T03:01:29.417993Z",
+     "occurredAt": "2026-12-19T03:30:14.747004Z",
      "actor": "INVESTIGATOR",
-     "type": "DIAGNOSIS",
-     "message": "Vazamento de conexões do banco (confiança 90%, regras): O pool ficou sem conexões livres: pedidos que falham não devolvem a conexão."
+     "type": "TOOL_CALL",
+     "message": "Consultou via MCP: tool:read_source"
     },
     {
      "sequence": 7,
-     "occurredAt": "2026-12-19T03:01:29.418233Z",
-     "actor": "REVIEWER",
-     "type": "STEP",
-     "message": "Aprovou o diagnóstico: O sintoma esperado está nas evidências."
+     "occurredAt": "2026-12-19T03:30:14.747592Z",
+     "actor": "INVESTIGATOR",
+     "type": "DIAGNOSIS",
+     "message": "Vazamento de conexões do banco (confiança 92%, @cf/openai/gpt-oss-120b): Exceções de SQL por cliente nulo impedem o fechamento da conexão e do PreparedStatement, causando vazamento de conexões; o pool atinge o máximo (3) e novas requisições falham com timeout. O código não fecha recursos no bloco catch, confirmando o vazamento."
     },
     {
      "sequence": 8,
-     "occurredAt": "2026-12-19T03:01:29.419952Z",
-     "actor": "FIXER",
-     "type": "PATCH",
-     "message": "Não propôs mudança de código para este incidente."
+     "occurredAt": "2026-12-19T03:30:21.529191Z",
+     "actor": "REVIEWER",
+     "type": "STEP",
+     "message": "Aprovou o diagnóstico: Diagnóstico aprovado: a falta de fechamento da conexão e do PreparedStatement no bloco catch do OrderStore explica o vazamento de conexões e o timeout do pool."
     },
     {
      "sequence": 9,
-     "occurredAt": "2026-12-19T03:01:29.420557Z",
+     "occurredAt": "2026-12-19T03:30:29.023895Z",
+     "actor": "FIXER",
+     "type": "PATCH",
+     "message": "Escreveu uma correção para OrderStore.java"
+    },
+    {
+     "sequence": 10,
+     "occurredAt": "2026-12-19T03:30:29.025069Z",
      "actor": "SYSTEM",
      "type": "STATUS",
      "message": "Aguardando aprovação humana para: Reciclar o pool de conexões"
@@ -475,37 +531,44 @@
     "id": "recorded-CONNECTION_LEAK",
     "scenario": "CONNECTION_LEAK",
     "status": "RESOLVED",
-    "openedAt": "2026-12-19T03:01:28.770671Z",
-    "updatedAt": "2026-12-19T03:01:31.218918Z",
-    "secondsToDiagnosis": 0,
+    "openedAt": "2026-12-19T03:30:01.599570895Z",
+    "updatedAt": "2026-12-19T03:30:31.588560705Z",
+    "secondsToDiagnosis": 27,
     "diagnosis": {
      "rootCause": "CONNECTION_LEAK",
      "title": "Vazamento de conexões do banco",
      "component": "OrderStore",
-     "summary": "O pool ficou sem conexões livres: pedidos que falham não devolvem a conexão.",
-     "confidence": 0.9,
+     "summary": "Exceções de SQL por cliente nulo impedem o fechamento da conexão e do PreparedStatement, causando vazamento de conexões; o pool atinge o máximo (3) e novas requisições falham com timeout. O código não fecha recursos no bloco catch, confirmando o vazamento.",
+     "confidence": 0.92,
      "citations": [
-      "logs"
+      "metrics",
+      "logs",
+      "tool:read_source"
      ],
      "mitigation": "Reciclar o pool de conexões",
      "correct": true
     },
-    "patch": null,
-    "tokens": 0,
+    "patch": {
+     "path": "chaos-lab/src/main/java/io/breakmyprod/lab/shop/OrderStore.java",
+     "original": "package io.breakmyprod.lab.shop;\n\nimport java.sql.Connection;\nimport java.sql.PreparedStatement;\nimport java.sql.SQLException;\nimport javax.sql.DataSource;\nimport org.slf4j.Logger;\nimport org.slf4j.LoggerFactory;\n\n/** Saves orders in the shop database. */\npublic class OrderStore {\n\n    private static final Logger LOG = LoggerFactory.getLogger(OrderStore.class);\n\n    private final DataSource dataSource;\n\n    public OrderStore(DataSource dataSource) {\n        this.dataSource = dataSource;\n    }\n\n    public void save(String orderId, String customer) throws SQLException {\n        try {\n            Connection connection = dataSource.getConnection();\n            PreparedStatement insert = connection.prepareStatement(\"INSERT INTO orders (id, customer) VALUES (?, ?)\");\n            insert.setString(1, orderId);\n            insert.setString(2, customer);\n            insert.executeUpdate();\n            insert.close();\n            connection.close();\n        } catch (SQLException failure) {\n            LOG.error(\"Order {} was not saved: {}\", orderId, failure.getMessage());\n            throw failure;\n        }\n    }\n}\n",
+     "patched": "package io.breakmyprod.lab.shop;\n\nimport java.sql.Connection;\nimport java.sql.PreparedStatement;\nimport java.sql.SQLException;\nimport javax.sql.DataSource;\nimport org.slf4j.Logger;\nimport org.slf4j.LoggerFactory;\n\n/** Saves orders in the shop database. */\npublic class OrderStore {\n\n    private static final Logger LOG = LoggerFactory.getLogger(OrderStore.class);\n\n    private final DataSource dataSource;\n\n    public OrderStore(DataSource dataSource) {\n        this.dataSource = dataSource;\n    }\n\n    public void save(String orderId, String customer) throws SQLException {\n        try (Connection connection = dataSource.getConnection();\n             PreparedStatement insert = connection.prepareStatement(\"INSERT INTO orders (id, customer) VALUES (?, ?)\")) {\n            insert.setString(1, orderId);\n            insert.setString(2, customer);\n            insert.executeUpdate();\n        } catch (SQLException failure) {\n            LOG.error(\"Order {} was not saved: {}\", orderId, failure.getMessage());\n            throw failure;\n        }\n    }\n}\n",
+     "explanation": "O método save agora usa try-with-resources para garantir que Connection e PreparedStatement sejam fechados mesmo em caso de exceção, eliminando o vazamento de conexões."
+    },
+    "tokens": 8189,
     "outcome": "As métricas voltaram ao normal depois da correção.",
     "pullRequest": null
    },
    "events": [
     {
-     "sequence": 10,
-     "occurredAt": "2026-12-19T03:01:31.200977Z",
+     "sequence": 11,
+     "occurredAt": "2026-12-19T03:30:31.474255Z",
      "actor": "VISITOR",
      "type": "STATUS",
      "message": "Aprovou a correção: Reciclar o pool de conexões"
     },
     {
-     "sequence": 11,
-     "occurredAt": "2026-12-19T03:01:31.229360Z",
+     "sequence": 12,
+     "occurredAt": "2026-12-19T03:30:31.872418Z",
      "actor": "OPERATOR",
      "type": "STATUS",
      "message": "As métricas voltaram ao normal depois da correção."
@@ -517,30 +580,37 @@
     "id": "recorded-CONNECTION_LEAK",
     "scenario": "CONNECTION_LEAK",
     "status": "REJECTED",
-    "openedAt": "2026-12-19T03:01:28.770671Z",
-    "updatedAt": "2026-12-19T03:01:29.420330Z",
-    "secondsToDiagnosis": 0,
+    "openedAt": "2026-12-19T03:30:01.599570895Z",
+    "updatedAt": "2026-12-19T03:30:29.024608479Z",
+    "secondsToDiagnosis": 27,
     "diagnosis": {
      "rootCause": "CONNECTION_LEAK",
      "title": "Vazamento de conexões do banco",
      "component": "OrderStore",
-     "summary": "O pool ficou sem conexões livres: pedidos que falham não devolvem a conexão.",
-     "confidence": 0.9,
+     "summary": "Exceções de SQL por cliente nulo impedem o fechamento da conexão e do PreparedStatement, causando vazamento de conexões; o pool atinge o máximo (3) e novas requisições falham com timeout. O código não fecha recursos no bloco catch, confirmando o vazamento.",
+     "confidence": 0.92,
      "citations": [
-      "logs"
+      "metrics",
+      "logs",
+      "tool:read_source"
      ],
      "mitigation": "Reciclar o pool de conexões",
      "correct": true
     },
-    "patch": null,
-    "tokens": 0,
+    "patch": {
+     "path": "chaos-lab/src/main/java/io/breakmyprod/lab/shop/OrderStore.java",
+     "original": "package io.breakmyprod.lab.shop;\n\nimport java.sql.Connection;\nimport java.sql.PreparedStatement;\nimport java.sql.SQLException;\nimport javax.sql.DataSource;\nimport org.slf4j.Logger;\nimport org.slf4j.LoggerFactory;\n\n/** Saves orders in the shop database. */\npublic class OrderStore {\n\n    private static final Logger LOG = LoggerFactory.getLogger(OrderStore.class);\n\n    private final DataSource dataSource;\n\n    public OrderStore(DataSource dataSource) {\n        this.dataSource = dataSource;\n    }\n\n    public void save(String orderId, String customer) throws SQLException {\n        try {\n            Connection connection = dataSource.getConnection();\n            PreparedStatement insert = connection.prepareStatement(\"INSERT INTO orders (id, customer) VALUES (?, ?)\");\n            insert.setString(1, orderId);\n            insert.setString(2, customer);\n            insert.executeUpdate();\n            insert.close();\n            connection.close();\n        } catch (SQLException failure) {\n            LOG.error(\"Order {} was not saved: {}\", orderId, failure.getMessage());\n            throw failure;\n        }\n    }\n}\n",
+     "patched": "package io.breakmyprod.lab.shop;\n\nimport java.sql.Connection;\nimport java.sql.PreparedStatement;\nimport java.sql.SQLException;\nimport javax.sql.DataSource;\nimport org.slf4j.Logger;\nimport org.slf4j.LoggerFactory;\n\n/** Saves orders in the shop database. */\npublic class OrderStore {\n\n    private static final Logger LOG = LoggerFactory.getLogger(OrderStore.class);\n\n    private final DataSource dataSource;\n\n    public OrderStore(DataSource dataSource) {\n        this.dataSource = dataSource;\n    }\n\n    public void save(String orderId, String customer) throws SQLException {\n        try (Connection connection = dataSource.getConnection();\n             PreparedStatement insert = connection.prepareStatement(\"INSERT INTO orders (id, customer) VALUES (?, ?)\")) {\n            insert.setString(1, orderId);\n            insert.setString(2, customer);\n            insert.executeUpdate();\n        } catch (SQLException failure) {\n            LOG.error(\"Order {} was not saved: {}\", orderId, failure.getMessage());\n            throw failure;\n        }\n    }\n}\n",
+     "explanation": "O método save agora usa try-with-resources para garantir que Connection e PreparedStatement sejam fechados mesmo em caso de exceção, eliminando o vazamento de conexões."
+    },
+    "tokens": 8189,
     "outcome": "A loja foi restaurada sem a correção.",
     "pullRequest": null
    },
    "events": [
     {
-     "sequence": 10,
-     "occurredAt": "2026-12-19T03:01:35.176903Z",
+     "sequence": 11,
+     "occurredAt": "2026-12-19T03:31:03.644047Z",
      "actor": "VISITOR",
      "type": "STATUS",
      "message": "Recusou a correção."
@@ -553,8 +623,8 @@
    "id": "recorded-MISSING_TIMEOUT",
    "scenario": "MISSING_TIMEOUT",
    "status": "INVESTIGATING",
-   "openedAt": "2026-12-19T03:01:36.689471Z",
-   "updatedAt": "2026-12-19T03:01:36.689471Z",
+   "openedAt": "2026-12-19T03:31:05.715040037Z",
+   "updatedAt": "2026-12-19T03:31:05.715040037Z",
    "secondsToDiagnosis": null,
    "diagnosis": null,
    "patch": null,
@@ -567,86 +637,101 @@
     "id": "recorded-MISSING_TIMEOUT",
     "scenario": "MISSING_TIMEOUT",
     "status": "AWAITING_APPROVAL",
-    "openedAt": "2026-12-19T03:01:36.689471Z",
-    "updatedAt": "2026-12-19T03:01:36.724821Z",
-    "secondsToDiagnosis": 0,
+    "openedAt": "2026-12-19T03:31:05.715040037Z",
+    "updatedAt": "2026-12-19T03:31:27.431601642Z",
+    "secondsToDiagnosis": 21,
     "diagnosis": {
      "rootCause": "MISSING_TIMEOUT",
      "title": "Chamada externa sem timeout",
      "component": "PaymentDispatcher",
-     "summary": "Todos os workers de pagamento esperam o gateway sem limite de tempo e a fila cresce.",
-     "confidence": 0.9,
+     "summary": "Todos os workers de pagamento estão ocupados (4/4) e a fila de pagamentos cresce, conforme métricas e logs. O código do PaymentDispatcher usa gateway.charge(...).get() sem limite de tempo, fazendo os workers ficarem em espera indefinidamente. Falta de timeout nas chamadas externas causa o bloqueio dos workers e o acúmulo de requisições.",
+     "confidence": 0.95,
      "citations": [
-      "metrics"
+      "metrics",
+      "logs",
+      "runbook:chamada-externa-sem-timeout",
+      "tool:read_source"
      ],
      "mitigation": "Cancelar as chamadas pendentes ao gateway",
      "correct": true
     },
-    "patch": null,
-    "tokens": 0,
+    "patch": {
+     "path": "chaos-lab/src/main/java/io/breakmyprod/lab/shop/PaymentDispatcher.java",
+     "original": "package io.breakmyprod.lab.shop;\n\nimport java.util.concurrent.Future;\nimport java.util.concurrent.ThreadPoolExecutor;\nimport org.slf4j.Logger;\nimport org.slf4j.LoggerFactory;\n\n/** Charges orders in the background using a small pool of workers. */\npublic class PaymentDispatcher {\n\n    private static final Logger LOG = LoggerFactory.getLogger(PaymentDispatcher.class);\n\n    private final PaymentGateway gateway;\n    private final ThreadPoolExecutor workers;\n\n    public PaymentDispatcher(PaymentGateway gateway, ThreadPoolExecutor workers) {\n        this.gateway = gateway;\n        this.workers = workers;\n    }\n\n    public Future<String> pay(String orderId) {\n        LOG.info(\"Payment {} requested, {} workers busy and {} payments queued\",\n                orderId, workers.getActiveCount(), workers.getQueue().size());\n        return workers.submit(() -> charge(orderId));\n    }\n\n    private String charge(String orderId) throws Exception {\n        LOG.info(\"Waiting for the gateway to charge {}\", orderId);\n        String receipt = gateway.charge(orderId).get();\n        LOG.info(\"Payment {} confirmed with receipt {}\", orderId, receipt);\n        return receipt;\n    }\n}\n",
+     "patched": "package io.breakmyprod.lab.shop;\n\nimport java.util.concurrent.Future;\nimport java.util.concurrent.ThreadPoolExecutor;\nimport java.util.concurrent.TimeUnit;\nimport java.util.concurrent.TimeoutException;\nimport org.slf4j.Logger;\nimport org.slf4j.LoggerFactory;\n\n/** Charges orders in the background using a small pool of workers. */\npublic class PaymentDispatcher {\n\n    private static final Logger LOG = LoggerFactory.getLogger(PaymentDispatcher.class);\n    // Timeout for gateway charge operations (30 seconds)\n    private static final long GATEWAY_TIMEOUT_MS = 30_000L;\n\n    private final PaymentGateway gateway;\n    private final ThreadPoolExecutor workers;\n\n    public PaymentDispatcher(PaymentGateway gateway, ThreadPoolExecutor workers) {\n        this.gateway = gateway;\n        this.workers = workers;\n    }\n\n    public Future<String> pay(String orderId) {\n        LOG.info(\"Payment {} requested, {} workers busy and {} payments queued\",\n                orderId, workers.getActiveCount(), workers.getQueue().size());\n        return workers.submit(() -> charge(orderId));\n    }\n\n    private String charge(String orderId) throws Exception {\n        LOG.info(\"Waiting for the gateway to charge {}\", orderId);\n        Future<String> future = gateway.charge(orderId);\n        try {\n            String receipt = future.get(GATEWAY_TIMEOUT_MS, TimeUnit.MILLISECONDS);\n            LOG.info(\"Payment {} confirmed with receipt {}\", orderId, receipt);\n            return receipt;\n        } catch (TimeoutException e) {\n            LOG.error(\"Timeout while charging order {}\", orderId, e);\n            future.cancel(true);\n            throw new Exception(\"Payment gateway timeout for order \" + orderId, e);\n        }\n    }\n}\n",
+     "explanation": "Foi adicionado um timeout de 30 segundos na chamada ao gateway, usando get(timeout, TimeUnit). Caso ocorra TimeoutException, a operação é cancelada e uma exceção é lançada, evitando que os workers fiquem bloqueados indefinidamente."
+    },
+    "tokens": 8477,
     "outcome": null,
     "pullRequest": null
    },
    "events": [
     {
      "sequence": 1,
-     "occurredAt": "2026-12-19T03:01:36.690297Z",
+     "occurredAt": "2026-12-19T03:31:05.715445Z",
      "actor": "VISITOR",
      "type": "STATUS",
      "message": "Quebrou a produção: Chamada externa sem timeout"
     },
     {
      "sequence": 2,
-     "occurredAt": "2026-12-19T03:01:36.705071Z",
+     "occurredAt": "2026-12-19T03:31:05.811133Z",
      "actor": "SYSTEM",
      "type": "EVIDENCE",
      "message": "Métricas e logs da loja coletados por MCP."
     },
     {
      "sequence": 3,
-     "occurredAt": "2026-12-19T03:01:36.705422Z",
+     "occurredAt": "2026-12-19T03:31:07.107769Z",
      "actor": "TRIAGE",
      "type": "STEP",
-     "message": "Primeira hipótese: Chamada externa sem timeout (regras)"
+     "message": "Primeira hipótese: Chamada externa sem timeout (@cf/openai/gpt-oss-20b)"
     },
     {
      "sequence": 4,
-     "occurredAt": "2026-12-19T03:01:36.722574Z",
+     "occurredAt": "2026-12-19T03:31:07.490549Z",
      "actor": "LIBRARIAN",
      "type": "EVIDENCE",
-     "message": "Encontrou: Chamada externa sem timeout (relevância 99%)"
+     "message": "Encontrou: Chamada externa sem timeout (relevância 100%)"
     },
     {
      "sequence": 5,
-     "occurredAt": "2026-12-19T03:01:36.722869Z",
+     "occurredAt": "2026-12-19T03:31:07.492253Z",
      "actor": "LIBRARIAN",
      "type": "EVIDENCE",
-     "message": "Encontrou: Postmortem: Chamada externa sem timeout (relevância 94%)"
+     "message": "Encontrou: Vazamento de memória em cache sem limite (relevância 77%)"
     },
     {
      "sequence": 6,
-     "occurredAt": "2026-12-19T03:01:36.723022Z",
+     "occurredAt": "2026-12-19T03:31:16.964159Z",
      "actor": "INVESTIGATOR",
-     "type": "DIAGNOSIS",
-     "message": "Chamada externa sem timeout (confiança 90%, regras): Todos os workers de pagamento esperam o gateway sem limite de tempo e a fila cresce."
+     "type": "TOOL_CALL",
+     "message": "Consultou via MCP: tool:read_source"
     },
     {
      "sequence": 7,
-     "occurredAt": "2026-12-19T03:01:36.723142Z",
-     "actor": "REVIEWER",
-     "type": "STEP",
-     "message": "Aprovou o diagnóstico: O sintoma esperado está nas evidências."
+     "occurredAt": "2026-12-19T03:31:16.964756Z",
+     "actor": "INVESTIGATOR",
+     "type": "DIAGNOSIS",
+     "message": "Chamada externa sem timeout (confiança 95%, @cf/openai/gpt-oss-120b): Todos os workers de pagamento estão ocupados (4/4) e a fila de pagamentos cresce, conforme métricas e logs. O código do PaymentDispatcher usa gateway.charge(...).get() sem limite de tempo, fazendo os workers ficarem em espera indefinidamente. Falta de timeout nas chamadas externas causa o bloqueio dos workers e o acúmulo de requisições."
     },
     {
      "sequence": 8,
-     "occurredAt": "2026-12-19T03:01:36.724593Z",
-     "actor": "FIXER",
-     "type": "PATCH",
-     "message": "Não propôs mudança de código para este incidente."
+     "occurredAt": "2026-12-19T03:31:21.870642Z",
+     "actor": "REVIEWER",
+     "type": "STEP",
+     "message": "Aprovou o diagnóstico: Os logs e o código mostram workers bloqueados em gateway.charge(...).get() sem timeout, explicando o esgotamento dos workers e o crescimento da fila."
     },
     {
      "sequence": 9,
-     "occurredAt": "2026-12-19T03:01:36.725020Z",
+     "occurredAt": "2026-12-19T03:31:27.430799Z",
+     "actor": "FIXER",
+     "type": "PATCH",
+     "message": "Escreveu uma correção para PaymentDispatcher.java"
+    },
+    {
+     "sequence": 10,
+     "occurredAt": "2026-12-19T03:31:27.432162Z",
      "actor": "SYSTEM",
      "type": "STATUS",
      "message": "Aguardando aprovação humana para: Cancelar as chamadas pendentes ao gateway"
@@ -658,37 +743,45 @@
     "id": "recorded-MISSING_TIMEOUT",
     "scenario": "MISSING_TIMEOUT",
     "status": "RESOLVED",
-    "openedAt": "2026-12-19T03:01:36.689471Z",
-    "updatedAt": "2026-12-19T03:01:38.526409Z",
-    "secondsToDiagnosis": 0,
+    "openedAt": "2026-12-19T03:31:05.715040037Z",
+    "updatedAt": "2026-12-19T03:31:29.611035502Z",
+    "secondsToDiagnosis": 21,
     "diagnosis": {
      "rootCause": "MISSING_TIMEOUT",
      "title": "Chamada externa sem timeout",
      "component": "PaymentDispatcher",
-     "summary": "Todos os workers de pagamento esperam o gateway sem limite de tempo e a fila cresce.",
-     "confidence": 0.9,
+     "summary": "Todos os workers de pagamento estão ocupados (4/4) e a fila de pagamentos cresce, conforme métricas e logs. O código do PaymentDispatcher usa gateway.charge(...).get() sem limite de tempo, fazendo os workers ficarem em espera indefinidamente. Falta de timeout nas chamadas externas causa o bloqueio dos workers e o acúmulo de requisições.",
+     "confidence": 0.95,
      "citations": [
-      "metrics"
+      "metrics",
+      "logs",
+      "runbook:chamada-externa-sem-timeout",
+      "tool:read_source"
      ],
      "mitigation": "Cancelar as chamadas pendentes ao gateway",
      "correct": true
     },
-    "patch": null,
-    "tokens": 0,
+    "patch": {
+     "path": "chaos-lab/src/main/java/io/breakmyprod/lab/shop/PaymentDispatcher.java",
+     "original": "package io.breakmyprod.lab.shop;\n\nimport java.util.concurrent.Future;\nimport java.util.concurrent.ThreadPoolExecutor;\nimport org.slf4j.Logger;\nimport org.slf4j.LoggerFactory;\n\n/** Charges orders in the background using a small pool of workers. */\npublic class PaymentDispatcher {\n\n    private static final Logger LOG = LoggerFactory.getLogger(PaymentDispatcher.class);\n\n    private final PaymentGateway gateway;\n    private final ThreadPoolExecutor workers;\n\n    public PaymentDispatcher(PaymentGateway gateway, ThreadPoolExecutor workers) {\n        this.gateway = gateway;\n        this.workers = workers;\n    }\n\n    public Future<String> pay(String orderId) {\n        LOG.info(\"Payment {} requested, {} workers busy and {} payments queued\",\n                orderId, workers.getActiveCount(), workers.getQueue().size());\n        return workers.submit(() -> charge(orderId));\n    }\n\n    private String charge(String orderId) throws Exception {\n        LOG.info(\"Waiting for the gateway to charge {}\", orderId);\n        String receipt = gateway.charge(orderId).get();\n        LOG.info(\"Payment {} confirmed with receipt {}\", orderId, receipt);\n        return receipt;\n    }\n}\n",
+     "patched": "package io.breakmyprod.lab.shop;\n\nimport java.util.concurrent.Future;\nimport java.util.concurrent.ThreadPoolExecutor;\nimport java.util.concurrent.TimeUnit;\nimport java.util.concurrent.TimeoutException;\nimport org.slf4j.Logger;\nimport org.slf4j.LoggerFactory;\n\n/** Charges orders in the background using a small pool of workers. */\npublic class PaymentDispatcher {\n\n    private static final Logger LOG = LoggerFactory.getLogger(PaymentDispatcher.class);\n    // Timeout for gateway charge operations (30 seconds)\n    private static final long GATEWAY_TIMEOUT_MS = 30_000L;\n\n    private final PaymentGateway gateway;\n    private final ThreadPoolExecutor workers;\n\n    public PaymentDispatcher(PaymentGateway gateway, ThreadPoolExecutor workers) {\n        this.gateway = gateway;\n        this.workers = workers;\n    }\n\n    public Future<String> pay(String orderId) {\n        LOG.info(\"Payment {} requested, {} workers busy and {} payments queued\",\n                orderId, workers.getActiveCount(), workers.getQueue().size());\n        return workers.submit(() -> charge(orderId));\n    }\n\n    private String charge(String orderId) throws Exception {\n        LOG.info(\"Waiting for the gateway to charge {}\", orderId);\n        Future<String> future = gateway.charge(orderId);\n        try {\n            String receipt = future.get(GATEWAY_TIMEOUT_MS, TimeUnit.MILLISECONDS);\n            LOG.info(\"Payment {} confirmed with receipt {}\", orderId, receipt);\n            return receipt;\n        } catch (TimeoutException e) {\n            LOG.error(\"Timeout while charging order {}\", orderId, e);\n            future.cancel(true);\n            throw new Exception(\"Payment gateway timeout for order \" + orderId, e);\n        }\n    }\n}\n",
+     "explanation": "Foi adicionado um timeout de 30 segundos na chamada ao gateway, usando get(timeout, TimeUnit). Caso ocorra TimeoutException, a operação é cancelada e uma exceção é lançada, evitando que os workers fiquem bloqueados indefinidamente."
+    },
+    "tokens": 8477,
     "outcome": "As métricas voltaram ao normal depois da correção.",
     "pullRequest": null
    },
    "events": [
     {
-     "sequence": 10,
-     "occurredAt": "2026-12-19T03:01:38.515084Z",
+     "sequence": 11,
+     "occurredAt": "2026-12-19T03:31:29.512840Z",
      "actor": "VISITOR",
      "type": "STATUS",
      "message": "Aprovou a correção: Cancelar as chamadas pendentes ao gateway"
     },
     {
-     "sequence": 11,
-     "occurredAt": "2026-12-19T03:01:38.538678Z",
+     "sequence": 12,
+     "occurredAt": "2026-12-19T03:31:29.857979Z",
      "actor": "OPERATOR",
      "type": "STATUS",
      "message": "As métricas voltaram ao normal depois da correção."
@@ -700,30 +793,38 @@
     "id": "recorded-MISSING_TIMEOUT",
     "scenario": "MISSING_TIMEOUT",
     "status": "REJECTED",
-    "openedAt": "2026-12-19T03:01:36.689471Z",
-    "updatedAt": "2026-12-19T03:01:36.724821Z",
-    "secondsToDiagnosis": 0,
+    "openedAt": "2026-12-19T03:31:05.715040037Z",
+    "updatedAt": "2026-12-19T03:31:27.431601642Z",
+    "secondsToDiagnosis": 21,
     "diagnosis": {
      "rootCause": "MISSING_TIMEOUT",
      "title": "Chamada externa sem timeout",
      "component": "PaymentDispatcher",
-     "summary": "Todos os workers de pagamento esperam o gateway sem limite de tempo e a fila cresce.",
-     "confidence": 0.9,
+     "summary": "Todos os workers de pagamento estão ocupados (4/4) e a fila de pagamentos cresce, conforme métricas e logs. O código do PaymentDispatcher usa gateway.charge(...).get() sem limite de tempo, fazendo os workers ficarem em espera indefinidamente. Falta de timeout nas chamadas externas causa o bloqueio dos workers e o acúmulo de requisições.",
+     "confidence": 0.95,
      "citations": [
-      "metrics"
+      "metrics",
+      "logs",
+      "runbook:chamada-externa-sem-timeout",
+      "tool:read_source"
      ],
      "mitigation": "Cancelar as chamadas pendentes ao gateway",
      "correct": true
     },
-    "patch": null,
-    "tokens": 0,
+    "patch": {
+     "path": "chaos-lab/src/main/java/io/breakmyprod/lab/shop/PaymentDispatcher.java",
+     "original": "package io.breakmyprod.lab.shop;\n\nimport java.util.concurrent.Future;\nimport java.util.concurrent.ThreadPoolExecutor;\nimport org.slf4j.Logger;\nimport org.slf4j.LoggerFactory;\n\n/** Charges orders in the background using a small pool of workers. */\npublic class PaymentDispatcher {\n\n    private static final Logger LOG = LoggerFactory.getLogger(PaymentDispatcher.class);\n\n    private final PaymentGateway gateway;\n    private final ThreadPoolExecutor workers;\n\n    public PaymentDispatcher(PaymentGateway gateway, ThreadPoolExecutor workers) {\n        this.gateway = gateway;\n        this.workers = workers;\n    }\n\n    public Future<String> pay(String orderId) {\n        LOG.info(\"Payment {} requested, {} workers busy and {} payments queued\",\n                orderId, workers.getActiveCount(), workers.getQueue().size());\n        return workers.submit(() -> charge(orderId));\n    }\n\n    private String charge(String orderId) throws Exception {\n        LOG.info(\"Waiting for the gateway to charge {}\", orderId);\n        String receipt = gateway.charge(orderId).get();\n        LOG.info(\"Payment {} confirmed with receipt {}\", orderId, receipt);\n        return receipt;\n    }\n}\n",
+     "patched": "package io.breakmyprod.lab.shop;\n\nimport java.util.concurrent.Future;\nimport java.util.concurrent.ThreadPoolExecutor;\nimport java.util.concurrent.TimeUnit;\nimport java.util.concurrent.TimeoutException;\nimport org.slf4j.Logger;\nimport org.slf4j.LoggerFactory;\n\n/** Charges orders in the background using a small pool of workers. */\npublic class PaymentDispatcher {\n\n    private static final Logger LOG = LoggerFactory.getLogger(PaymentDispatcher.class);\n    // Timeout for gateway charge operations (30 seconds)\n    private static final long GATEWAY_TIMEOUT_MS = 30_000L;\n\n    private final PaymentGateway gateway;\n    private final ThreadPoolExecutor workers;\n\n    public PaymentDispatcher(PaymentGateway gateway, ThreadPoolExecutor workers) {\n        this.gateway = gateway;\n        this.workers = workers;\n    }\n\n    public Future<String> pay(String orderId) {\n        LOG.info(\"Payment {} requested, {} workers busy and {} payments queued\",\n                orderId, workers.getActiveCount(), workers.getQueue().size());\n        return workers.submit(() -> charge(orderId));\n    }\n\n    private String charge(String orderId) throws Exception {\n        LOG.info(\"Waiting for the gateway to charge {}\", orderId);\n        Future<String> future = gateway.charge(orderId);\n        try {\n            String receipt = future.get(GATEWAY_TIMEOUT_MS, TimeUnit.MILLISECONDS);\n            LOG.info(\"Payment {} confirmed with receipt {}\", orderId, receipt);\n            return receipt;\n        } catch (TimeoutException e) {\n            LOG.error(\"Timeout while charging order {}\", orderId, e);\n            future.cancel(true);\n            throw new Exception(\"Payment gateway timeout for order \" + orderId, e);\n        }\n    }\n}\n",
+     "explanation": "Foi adicionado um timeout de 30 segundos na chamada ao gateway, usando get(timeout, TimeUnit). Caso ocorra TimeoutException, a operação é cancelada e uma exceção é lançada, evitando que os workers fiquem bloqueados indefinidamente."
+    },
+    "tokens": 8477,
     "outcome": "A loja foi restaurada sem a correção.",
     "pullRequest": null
    },
    "events": [
     {
-     "sequence": 10,
-     "occurredAt": "2026-12-19T03:01:41.872872Z",
+     "sequence": 11,
+     "occurredAt": "2026-12-19T03:31:52.140055Z",
      "actor": "VISITOR",
      "type": "STATUS",
      "message": "Recusou a correção."
