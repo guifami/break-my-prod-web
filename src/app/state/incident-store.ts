@@ -1,4 +1,4 @@
-import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
+import { DOCUMENT, DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import {
   EMPTY,
@@ -23,6 +23,8 @@ import { ShopMonitor } from './shop-monitor';
 const CHECK_EVERY_MS = 5_000;
 const RETRY_AFTER_MS = 1_500;
 const NOTICE_MS = 7_000;
+/** Enough for the last events to arrive after the incident is over. */
+const LAST_EVENTS_MS = 10_000;
 const OFFLINE = 'Sem conexão com o servidor. Tentando de novo em alguns segundos.';
 const BUSY = 'Alguém quebrou primeiro. Assista e decida o que fazer.';
 const TOO_LATE = 'A decisão não foi registrada: o incidente já tinha mudado.';
@@ -33,6 +35,7 @@ export class IncidentStore {
   private readonly gateway = inject(IncidentGateway);
   private readonly recordings = inject(RecordedIncidents);
   private readonly shop = inject(ShopMonitor);
+  private readonly document = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
   private readonly reopened = toObservable(this.shop.closed).pipe(filter((closed) => !closed));
   private watching = Subscription.EMPTY;
@@ -63,12 +66,15 @@ export class IncidentStore {
     this.destroyRef.onDestroy(() => this.leave());
   }
 
-  /** Loads the page and, while nothing is on the screen, looks for incidents of other visitors. */
+  /**
+   * Loads the page and, while nothing is on the screen, looks for incidents of other visitors. A forgotten
+   * tab stays quiet, so it does not keep the servers awake.
+   */
   start(): void {
     this.reopened.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.refreshRecord());
     timer(0, CHECK_EVERY_MS)
       .pipe(
-        filter(() => this.isIdle()),
+        filter(() => this.isIdle() && !this.document.hidden),
         exhaustMap(() => this.gateway.active().pipe(catchError(() => EMPTY))),
         takeUntilDestroyed(this.destroyRef),
       )
@@ -198,6 +204,8 @@ export class IncidentStore {
     this.forget(OFFLINE);
     this.currentIncident.set(incident);
     if (isOver(incident)) {
+      const finished = this.watching;
+      setTimeout(() => finished.unsubscribe(), LAST_EVENTS_MS);
       this.refreshRecord();
     }
   }

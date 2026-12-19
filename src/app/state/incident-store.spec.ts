@@ -1,4 +1,4 @@
-import { signal } from '@angular/core';
+import { DOCUMENT, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { NEVER, Subject, of, throwError } from 'rxjs';
 import { Incident } from '../domain/incident';
@@ -18,6 +18,7 @@ const offline = throwError(() => new Error('offline'));
 
 describe('IncidentStore', () => {
   const closed = signal(false);
+  const page = { hidden: false };
   let gateway: FakeGateway;
   let recordings: FakeRecordings;
   let store: IncidentStore;
@@ -26,6 +27,7 @@ describe('IncidentStore', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     closed.set(false);
+    page.hidden = false;
     gateway = new FakeGateway();
     recordings = new FakeRecordings();
     TestBed.configureTestingModule({
@@ -33,6 +35,7 @@ describe('IncidentStore', () => {
         { provide: IncidentGateway, useValue: gateway },
         { provide: RecordedIncidents, useValue: recordings },
         { provide: ShopMonitor, useValue: { closed } },
+        { provide: DOCUMENT, useValue: page },
       ],
     });
     store = TestBed.inject(IncidentStore);
@@ -63,6 +66,28 @@ describe('IncidentStore', () => {
     const before = checks();
     vi.advanceTimersByTime(20_000);
     expect(checks()).toBe(before);
+  });
+
+  it('does not look for incidents in a forgotten tab', () => {
+    page.hidden = true;
+    store.start();
+    vi.advanceTimersByTime(60_000);
+    expect(checks()).toBe(0);
+
+    page.hidden = false;
+    vi.advanceTimersByTime(5_000);
+    expect(checks()).toBe(1);
+  });
+
+  it('closes the stream after the last events of the incident', () => {
+    store.breakProduction('DEADLOCK');
+    store.approve(diagnosed());
+    expect(store.incident()?.status).toBe('RESOLVED');
+
+    vi.advanceTimersByTime(9_000);
+    expect(gateway.stream.observed).toBe(true);
+    vi.advanceTimersByTime(1_000);
+    expect(gateway.stream.observed).toBe(false);
   });
 
   it('does not replace the incident that the visitor opened while a check was running', () => {
