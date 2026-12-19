@@ -1,0 +1,178 @@
+.stage {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  height: max(100svh, 700px);
+  padding: 0 var(--gutter);
+  border-bottom: var(--outline);
+  overflow: clip;
+}
+
+/* The shop is never cut, even in a short window. */
+.stage.calm {
+  height: auto;
+  min-height: 100svh;
+  grid-template-rows: auto 1fr;
+}
+
+.stage > * {
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+}
+
+.stage .sun {
+  position: absolute;
+  z-index: -1;
+  top: -14vmin;
+  right: 6vw;
+  width: 62vmin;
+  height: 62vmin;
+  border-radius: 50%;
+  background: #fff;
+  opacity: 0.34;
+}
+
+.broken .sun {
+  top: 38vh;
+  right: auto;
+  left: -20vmin;
+  width: 110vmin;
+  height: 110vmin;
+  opacity: 0.18;
+}
+
+.deciding .sun {
+  top: 8vh;
+  right: auto;
+  left: 18vw;
+  opacity: 0.4;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 0;
+}
+
+.brand {
+  font: 800 1.15rem/1.1 var(--display);
+}
+
+nav {
+  display: flex;
+  gap: 4px;
+}
+
+nav a {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+nav a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+}
+
+main {
+  min-height: 0;
+}
+
+section {
+  padding: clamp(48px, 8vw, 104px) var(--gutter);
+}
+
+section > * {
+  display: block;
+  max-width: 1280px;
+  margin: 0 auto;
+}
+
+.agents {
+  background: #fff;
+}
+
+.record {
+  background: #ffc629;
+  border-block: var(--outline);
+}
+
+.mcp {
+  background: var(--ink);
+  color: #fff;
+}
+
+.toast {
+  position: fixed;
+  z-index: 10;
+  inset: auto 16px 20px;
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+}
+
+.toast p {
+  max-width: 52ch;
+  margin: 0;
+  padding: 14px 22px;
+  border: 2px solid #fff;
+  border-radius: 18px;
+  background: var(--ink);
+  color: #fff;
+  animation: rise 240ms ease-out;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+@media (max-width: 860px) {
+  .stage {
+    height: auto;
+    min-height: 100svh;
+  }
+
+  .stage.broken {
+    height: 100svh;
+    min-height: 560px;
+  }
+
+  header {
+    gap: 8px;
+    padding: 8px 0;
+  }
+
+  .brand {
+    font-size: clamp(0.7rem, 3.75vw, 0.95rem);
+    white-space: nowrap;
+  }
+
+  nav {
+    gap: 0;
+    margin-right: -7px;
+    font-size: clamp(0.8rem, 4vw, 0.95rem);
+  }
+
+  nav a {
+    padding: 0 7px;
+  }
+}
+
+/* The section comes right after the shop on a small screen, so its link gives way to the others. */
+@media (max-width: 520px) {
+  nav a[href='#agentes'] {
+    display: none;
+  }
+}

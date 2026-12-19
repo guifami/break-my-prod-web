@@ -1,0 +1,51 @@
+<header>
+  <h2>Sala do incidente</h2>
+  @if (working() && behind()) {
+    <button type="button" class="quiet" (click)="skipped.emit()">Ver a conclusão</button>
+  }
+</header>
+<div
+  class="scroller"
+  #scroller
+  (scroll)="scrolled()"
+  tabindex="0"
+  role="log"
+  aria-label="Conversa dos agentes"
+>
+  @for (turn of turns(); track turn.first.sequence) {
+    @if (turn.agent; as agent) {
+      <article>
+        <app-agent-face [agent]="agent.actor" />
+        <div>
+          <h3>
+            {{ agent.name }} <time>{{ elapsed(turn.first) }}</time>
+          </h3>
+          @for (event of turn.events; track event.sequence) {
+            <p class="bubble" [class]="event.type.toLowerCase()">{{ event.message }}</p>
+            @if (event.type === 'PATCH' && incident().patch; as patch) {
+              <app-patch-diff [patch]="patch" />
+            }
+          }
+        </div>
+      </article>
+    } @else if (turn.first.actor === 'VISITOR') {
+      <article class="visitor">
+        <div>
+          <h3>
+            {{ mine() ? 'Você' : 'Visitante' }} <time>{{ elapsed(turn.first) }}</time>
+          </h3>
+          @for (event of turn.events; track event.sequence) {
+            <p class="bubble">{{ event.message }}</p>
+          }
+        </div>
+      </article>
+    } @else {
+      @for (event of turn.events; track event.sequence) {
+        <p class="note" [class.error]="event.type === 'ERROR'">{{ event.message }}</p>
+      }
+    }
+  }
+  @if (working()) {
+    <p class="typing"><i></i><i></i><i></i><span>Os agentes estão investigando</span></p>
+  }
+</div>

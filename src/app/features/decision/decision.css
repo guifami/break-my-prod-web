@@ -1,0 +1,36 @@
+h1 {
+  font-size: clamp(2.1rem, 4.2vw, 4rem);
+}
+
+p {
+  max-width: 46ch;
+  margin: 12px 0 0;
+}
+
+.summary {
+  margin-top: 16px;
+  font-size: 1.15rem;
+}
+
+.actions {
+  margin-top: 24px;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+@media (max-width: 860px) {
+  .buttons {
+    flex-wrap: nowrap;
+  }
+
+  .buttons .primary {
+    flex: 1;
+    padding-inline: 12px;
+    white-space: nowrap;
+  }
+}

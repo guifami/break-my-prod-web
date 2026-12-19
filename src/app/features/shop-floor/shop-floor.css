@@ -1,0 +1,246 @@
+:host {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: clamp(12px, 3vh, 36px);
+  min-height: 100%;
+}
+
+.intro {
+  display: grid;
+  grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr);
+  gap: 16px 40px;
+  align-content: center;
+  align-items: end;
+}
+
+h1 {
+  font-size: clamp(2.2rem, min(6.2vw, 11vh), 5.6rem);
+}
+
+h1 span {
+  display: block;
+}
+
+p {
+  margin: 0 0 0.5em;
+  font-size: clamp(1rem, 1.3vw, 1.2rem);
+}
+
+.shop {
+  position: relative;
+  padding-top: 52px;
+}
+
+.crew {
+  position: absolute;
+  top: 0;
+  right: 4%;
+  display: flex;
+  gap: 10px;
+  width: min(58%, 330px);
+}
+
+.crew app-agent-face {
+  flex: 1;
+}
+
+.sign {
+  position: relative;
+  padding: 10px 24px 12px;
+  border: var(--outline);
+  border-bottom: 0;
+  border-radius: 14px 14px 0 0;
+  background: #fff;
+  font: 800 clamp(1.1rem, 2vw, 1.7rem) / 1 var(--display);
+}
+
+.awning {
+  --stripe: clamp(20px, 2.6vw, 36px);
+  position: relative;
+  z-index: 1;
+  height: 34px;
+  margin: 0 -10px -14px;
+  background: repeating-linear-gradient(
+    90deg,
+    #ff5a3c 0 var(--stripe),
+    #fff 0 calc(2 * var(--stripe))
+  );
+  border-top: var(--outline);
+  mask:
+    radial-gradient(circle at 50% 0, #000 70%, #0000 72%) bottom left / var(--stripe) 14px repeat-x,
+    linear-gradient(#000 0 0) top / 100% calc(100% - 13px) no-repeat;
+}
+
+ul {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  border: var(--outline);
+  border-block: 0;
+  background: var(--ink);
+  list-style: none;
+}
+
+button {
+  display: grid;
+  grid-template-rows: 1fr auto auto;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: progress;
+}
+
+button:focus-visible {
+  position: relative;
+  z-index: 2;
+  outline-offset: -6px;
+}
+
+app-room-figure {
+  min-height: min(32vh, 24vw, 340px);
+}
+
+.plate {
+  display: grid;
+  gap: 1px;
+  padding: 10px 16px 12px;
+}
+
+.name {
+  font: 800 1.35rem/1.1 var(--display);
+}
+
+.reading {
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.action {
+  padding: 13px 16px;
+  background: var(--ink);
+  color: #fff;
+  font-size: clamp(0.86rem, 1.35vw, 1rem);
+  font-weight: 650;
+  transition:
+    background-color 160ms,
+    color 160ms;
+}
+
+button:hover:enabled .action,
+button:focus-visible .action {
+  background: #ff5a3c;
+  color: var(--ink);
+}
+
+button:hover:enabled app-room-figure {
+  animation: tremble 160ms steps(2, jump-none) infinite;
+}
+
+button:active:enabled .action {
+  background: #ff8268;
+}
+
+@keyframes tremble {
+  from {
+    transform: translate(-1px, 1px);
+  }
+  to {
+    transform: translate(1px, -1px);
+  }
+}
+
+@media (min-width: 861px) and (min-height: 900px) {
+  .intro {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  h1 {
+    font-size: min(9vw, 12vh, 8rem);
+  }
+
+  p {
+    font-size: clamp(1.15rem, 1.7vw, 1.4rem);
+  }
+}
+
+@media (min-width: 861px) and (max-height: 700px) {
+  h1 {
+    font-size: min(5.2vw, 9vh);
+  }
+
+  .sign {
+    padding: 7px 20px 8px;
+  }
+
+  .plate {
+    padding-block: 7px 8px;
+  }
+
+  .action {
+    padding-block: 10px;
+  }
+}
+
+@media (max-width: 860px) {
+  app-room-figure {
+    min-height: 0;
+  }
+
+  :host {
+    gap: 12px;
+  }
+
+  .intro {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  h1 {
+    font-size: clamp(1.9rem, 9vw, 4rem);
+  }
+
+  .shop {
+    padding-top: 40px;
+  }
+
+  .crew {
+    right: 12px;
+    gap: 6px;
+    width: min(58%, 220px);
+  }
+
+  ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .sign {
+    padding: 8px 16px;
+  }
+
+  .plate {
+    padding: 8px 12px 10px;
+  }
+
+  .name {
+    font-size: 1.15rem;
+  }
+
+  .reading {
+    font-size: 0.82rem;
+  }
+
+  .action {
+    padding: 14px 12px;
+    font-size: 0.86rem;
+  }
+}

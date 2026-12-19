@@ -1,0 +1,23 @@
+<h1 tabindex="-1">{{ question() }}</h1>
+<p class="summary">{{ diagnosis().summary }}</p>
+<p>
+  Os agentes têm <strong>{{ diagnosis().confidence | percent }}</strong> de confiança
+  @if (evidence()) {
+    e se basearam em {{ evidence() }}.
+  } @else {
+    e não citaram evidências.
+  }
+</p>
+<div class="actions">
+  <p>
+    Se você aprovar: <strong>{{ diagnosis().mitigation }}</strong>.
+  </p>
+  <div class="buttons">
+    <button type="button" class="primary" [disabled]="busy()" (click)="approved.emit()">
+      {{ busy() ? 'Aplicando…' : 'Aprovar a correção' }}
+    </button>
+    <button type="button" class="secondary" [disabled]="busy()" (click)="rejected.emit()">
+      Recusar
+    </button>
+  </div>
+</div>

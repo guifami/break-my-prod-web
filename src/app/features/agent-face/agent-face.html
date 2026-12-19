@@ -1,0 +1,43 @@
+<svg
+  viewBox="0 0 64 64"
+  aria-hidden="true"
+  [class]="agent().toLowerCase()"
+  [class.asleep]="asleep()"
+>
+  @switch (agent()) {
+    @case ('TRIAGE') {
+      <path class="detail" d="M24 12a8 8 0 0 1 16 0z" />
+      <circle class="body" cx="32" cy="37" r="24" />
+    }
+    @case ('LIBRARIAN') {
+      <rect class="body" x="8" y="10" width="48" height="51" rx="9" />
+    }
+    @case ('INVESTIGATOR') {
+      <circle class="body" cx="32" cy="38" r="23" />
+      <path class="detail" d="M15 22C15 2 49 2 49 22z" />
+      <path class="stroke" d="M6 22h52" />
+    }
+    @case ('REVIEWER') {
+      <path class="body" d="M32 6 60 60H4z" />
+    }
+    @case ('FIXER') {
+      <path class="body" d="M32 5l25 14v28L32 61 7 47V19z" />
+    }
+  }
+  <g class="eyes">
+    <circle class="eye" cx="23" cy="39" r="6.5" />
+    <circle class="eye" cx="41" cy="39" r="6.5" />
+    <circle class="pupil" cx="24.5" cy="40" r="3" />
+    <circle class="pupil" cx="42.5" cy="40" r="3" />
+  </g>
+  <path class="stroke lids" d="M17 40q6 5 12 0M35 40q6 5 12 0" />
+  @if (agent() === 'LIBRARIAN') {
+    <path
+      class="stroke thin"
+      d="M14 39a9 9 0 1 0 18 0 9 9 0 1 0-18 0m18 0a9 9 0 1 0 18 0 9 9 0 1 0-18 0"
+    />
+  }
+  @if (agent() === 'REVIEWER') {
+    <path class="stroke" d="m34 31 8 1.5" />
+  }
+</svg>

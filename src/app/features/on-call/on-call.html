@@ -1,0 +1,13 @@
+<h2>Cinco agentes, nenhuma pista</h2>
+<ul>
+  @for (agent of crew; track agent.actor) {
+    <li>
+      <app-agent-face [agent]="agent.actor" [asleep]="!awake()" />
+      <div>
+        <h3>{{ agent.name }}</h3>
+        <p>{{ agent.role }}</p>
+      </div>
+    </li>
+  }
+</ul>
+<p class="limit">Eles só podem olhar o sistema. Quem decide se a correção entra é uma pessoa.</p>

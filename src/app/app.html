@@ -1,0 +1,53 @@
+<div
+  class="stage"
+  [class]="scene().phase"
+  [style.background-color]="sky()"
+  (pointerdown)="curtain.startFrom($event.clientX, $event.clientY)"
+>
+  <div class="sun"></div>
+  <header>
+    <span class="brand">Quebre minha produção</span>
+    <nav aria-label="Seções">
+      <a href="#agentes">Agentes</a>
+      <a href="#placar">Placar</a>
+      @if (config.repositoryUrl; as url) {
+        <a [href]="url" target="_blank" rel="noopener">Código</a>
+      }
+    </nav>
+  </header>
+  <main>
+    @if (scene().incident; as incident) {
+      <app-war-room
+        [incident]="incident"
+        [phase]="scene().phase"
+        [events]="store.events()"
+        [shop]="shop.status()"
+        [mine]="store.mine()"
+        [busy]="store.busy()"
+        [behind]="store.playback()!.behind()"
+        (approved)="store.approve(incident)"
+        (rejected)="store.reject(incident)"
+        (skipped)="store.playback()!.skip()"
+        (left)="store.leave()"
+      />
+    } @else {
+      <app-shop-floor
+        [shop]="shop.status()"
+        [busy]="store.busy()"
+        (broke)="store.breakProduction($event)"
+      />
+    }
+  </main>
+</div>
+
+<section id="agentes" class="agents"><app-on-call [awake]="scene().incident !== null" /></section>
+<section id="placar" class="record">
+  <app-track-record [scoreboard]="store.scoreboard()" [incidents]="store.latest()" />
+</section>
+<section class="mcp"><app-mcp-invite [url]="config.apiUrl + '/mcp'" /></section>
+
+<div class="toast" role="status">
+  @if (store.notice(); as notice) {
+    <p>{{ notice }}</p>
+  }
+</div>

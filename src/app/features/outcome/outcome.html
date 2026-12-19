@@ -1,0 +1,12 @@
+<h1 tabindex="-1">{{ headline() }}</h1>
+<p class="verdict">{{ verdict() }}</p>
+<p>{{ incident().outcome }}</p>
+@if (incident().pullRequest; as url) {
+  <p><a [href]="url" target="_blank" rel="noopener">Ver o pull request com a correção</a></p>
+}
+<div class="buttons">
+  <button type="button" class="primary" (click)="left.emit()">Quebrar outra coisa</button>
+  <button type="button" class="secondary" (click)="share()">
+    {{ copied() ? 'Texto copiado' : 'Desafiar alguém' }}
+  </button>
+</div>

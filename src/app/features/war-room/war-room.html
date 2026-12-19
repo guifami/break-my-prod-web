@@ -1,0 +1,43 @@
+<section class="brief">
+  <div class="scene">
+    <app-room-figure
+      [scenario]="part().scenario"
+      [broken]="stillBroken()"
+      style="view-transition-name: room"
+    />
+    @if (reading(); as now) {
+      <p class="reading">
+        <strong>{{ now.value }}</strong> {{ now.label }}
+      </p>
+    }
+  </div>
+
+  @switch (phase()) {
+    @case ('broken') {
+      <div>
+        <h1 tabindex="-1">{{ mine() ? part().brokenByYou : part().brokenByOthers }}</h1>
+        <p class="story">{{ part().story }}</p>
+      </div>
+    }
+    @case ('deciding') {
+      <app-decision
+        [incident]="incident()"
+        [busy]="busy()"
+        (approved)="approved.emit()"
+        (rejected)="rejected.emit()"
+      />
+    }
+    @default {
+      <app-outcome [incident]="incident()" [phase]="phase()" [mine]="mine()" (left)="left.emit()" />
+    }
+  }
+</section>
+
+<app-conversation
+  [incident]="incident()"
+  [events]="events()"
+  [mine]="mine()"
+  [working]="phase() === 'broken'"
+  [behind]="behind()"
+  (skipped)="skipped.emit()"
+/>

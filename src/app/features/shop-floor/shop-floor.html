@@ -1,0 +1,42 @@
+<div class="intro">
+  <h1 tabindex="-1">Derrube esta loja. <span>A IA conserta.</span></h1>
+  <p>
+    Um sistema Java de verdade. Quebre uma sala e veja cinco agentes descobrirem a causa sem saber o
+    que você fez.
+  </p>
+</div>
+
+<div class="shop">
+  <div class="crew" aria-hidden="true">
+    @for (agent of crew; track agent.actor) {
+      <app-agent-face [agent]="agent.actor" [asleep]="!busy()" />
+    }
+  </div>
+  <div class="sign">Mercadinho Java</div>
+  <div class="awning"></div>
+  <ul>
+    @for (room of rooms(); track room.scenario) {
+      <li>
+        <button type="button" [disabled]="busy()" (click)="take(room.scenario)">
+          <app-room-figure
+            [scenario]="room.scenario"
+            [style.view-transition-name]="chosen() === room.scenario ? 'room' : 'none'"
+          />
+          <span class="plate">
+            <span class="name">{{ room.name }}</span>
+            <span class="reading">
+              @if (room.reading; as reading) {
+                {{ reading.value }} {{ reading.label }}
+              } @else {
+                &nbsp;
+              }
+            </span>
+          </span>
+          <span class="action">{{
+            busy() && chosen() === room.scenario ? 'Derrubando…' : room.action
+          }}</span>
+        </button>
+      </li>
+    }
+  </ul>
+</div>

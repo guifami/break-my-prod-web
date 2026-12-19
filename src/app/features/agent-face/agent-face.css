@@ -1,0 +1,117 @@
+:host {
+  display: block;
+  line-height: 0;
+}
+
+svg {
+  width: 100%;
+  overflow: visible;
+}
+
+.triage {
+  --body: #ffc629;
+}
+
+.librarian {
+  --body: #ff9fd2;
+}
+
+.investigator {
+  --body: #b39bff;
+}
+
+.reviewer {
+  --body: #ff8f7a;
+}
+
+.fixer {
+  --body: #58dba0;
+}
+
+.body,
+.detail,
+.stroke {
+  stroke: var(--ink);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.body {
+  fill: var(--body);
+}
+
+.detail {
+  fill: #fff;
+}
+
+.investigator .detail {
+  fill: var(--ink);
+}
+
+.triage .detail {
+  fill: #ff5a3c;
+}
+
+.stroke {
+  fill: none;
+}
+
+.thin {
+  stroke-width: 2.5;
+}
+
+.eye {
+  fill: #fff;
+}
+
+.pupil {
+  fill: var(--ink);
+}
+
+.eyes {
+  transform-origin: 32px 39px;
+  animation: blink 5s infinite;
+}
+
+.librarian .eyes {
+  animation-delay: -1.3s;
+}
+
+.investigator .eyes {
+  animation-delay: -2.2s;
+}
+
+.reviewer .eyes {
+  animation-delay: -3.1s;
+}
+
+.fixer .eyes {
+  animation-delay: -4.4s;
+}
+
+.lids,
+.asleep .eyes {
+  display: none;
+}
+
+.asleep .lids {
+  display: inline;
+}
+
+/* The triangle is only wide enough for the eyes near its base. */
+.reviewer .eyes,
+.reviewer .lids {
+  translate: 0 5px;
+}
+
+@keyframes blink {
+  0%,
+  94%,
+  100% {
+    transform: none;
+  }
+  97% {
+    transform: scaleY(0.08);
+  }
+}

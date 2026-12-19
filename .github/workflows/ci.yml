@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run test:ci
+      - run: npm run build
+
+  # Runs only when the repository variable API_URL exists.
+  deploy:
+    if: github.ref == 'refs/heads/main' && vars.API_URL != ''
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/configure-pages@v6
+        id: pages
+      - run: npm ci
+      - run: npm run build -- --base-href "$BASE_PATH/"
+        env:
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}
+      - run: |
+          cd dist/break-my-prod-web/browser
+          jq -n --arg apiUrl "$API_URL" --arg repositoryUrl "$REPOSITORY_URL" \
+            '{apiUrl: $apiUrl, repositoryUrl: $repositoryUrl}' > config.json
+          # Social networks only accept the full address of the image.
+          sed -i "s|content=\"og.jpg\"|content=\"$PAGE_URL/og.jpg\"|" index.html
+        env:
+          API_URL: ${{ vars.API_URL }}
+          REPOSITORY_URL: ${{ github.server_url }}/${{ github.repository }}
+          PAGE_URL: ${{ steps.pages.outputs.base_url }}
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist/break-my-prod-web/browser
+      - uses: actions/deploy-pages@v5
+        id: deployment

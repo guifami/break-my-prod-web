@@ -1,0 +1,33 @@
+<h2>IA contra visitantes</h2>
+@if (scoreboard(); as score) {
+  <p class="board">
+    <span>IA</span>
+    <strong>{{ score.correct | number }}</strong>
+    <i>×</i>
+    <strong>{{ score.investigated - score.correct | number }}</strong>
+    <span>Visitantes</span>
+  </p>
+  <p class="summary">
+    @if (score.investigated) {
+      A IA acertou {{ score.accuracy | percent }} das causas e levou, em média,
+      {{ score.averageSecondsToDiagnosis | number: '1.1-1' }} s para descobrir.
+    } @else {
+      Nenhum incidente terminou ainda. O primeiro pode ser o seu.
+    }
+  </p>
+}
+@if (incidents().length) {
+  <h3>Últimos incidentes</h3>
+  <ul>
+    @for (incident of incidents(); track incident.id) {
+      <li>
+        <strong>{{ partOf(incident.scenario).name }}</strong>
+        <span>{{ incident.diagnosis?.title ?? 'A IA não chegou a uma causa' }}</span>
+        <span class="result">{{ result(incident) }}</span>
+        <time [attr.datetime]="incident.openedAt">{{
+          incident.openedAt | date: 'dd/MM HH:mm'
+        }}</time>
+      </li>
+    }
+  </ul>
+}
