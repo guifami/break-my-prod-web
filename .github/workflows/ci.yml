@@ -22,16 +22,13 @@ jobs:
       - run: npm run build
 
   # Runs only when the repository variable API_URL exists.
-  deploy:
+  site:
     if: github.ref == 'refs/heads/main' && vars.API_URL != ''
     needs: test
     runs-on: ubuntu-latest
     permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      contents: read
+      pages: read
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -57,5 +54,17 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist/break-my-prod-web/browser
+
+  # Apart from the build, so that a failed deploy can be run again alone.
+  deploy:
+    needs: site
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - uses: actions/deploy-pages@v5
         id: deployment
