@@ -20,7 +20,9 @@ describe('SHOP_PARTS', () => {
 describe('evidenceName', () => {
   it.each([
     ['tool:read_source', 'código-fonte'],
-    ['runbook:stock-deadlock', 'stock deadlock'],
+    ['tool:new_tool', 'new_tool'],
+    ['runbook:stock-deadlock', 'um manual da equipe'],
+    ['postmortem:DEADLOCK', 'um incidente parecido'],
   ])('translates %s', (citation, name) => {
     expect(evidenceName(citation)).toBe(name);
   });

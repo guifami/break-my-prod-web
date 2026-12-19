@@ -23,6 +23,6 @@ export class Decision {
     return `É ${title.charAt(0).toLowerCase()}${title.slice(1)}?`;
   });
   protected readonly evidence = computed(() =>
-    new Intl.ListFormat('pt-BR').format(this.diagnosis().citations.map(evidenceName)),
+    new Intl.ListFormat('pt-BR').format(new Set(this.diagnosis().citations.map(evidenceName))),
   );
 }

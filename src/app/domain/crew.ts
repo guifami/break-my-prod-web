@@ -39,8 +39,11 @@ const EVIDENCE_NAMES: Record<string, string> = {
 
 /** Names a citation in words that a visitor understands. */
 export function evidenceName(citation: string): string {
-  return (
-    EVIDENCE_NAMES[citation] ??
-    citation.replace(/^(runbook|postmortem|tool):/, '').replaceAll('-', ' ')
-  );
+  if (citation.startsWith('runbook:')) {
+    return 'um manual da equipe';
+  }
+  if (citation.startsWith('postmortem:')) {
+    return 'um incidente parecido';
+  }
+  return EVIDENCE_NAMES[citation] ?? citation.replace('tool:', '');
 }
