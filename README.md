@@ -6,6 +6,41 @@ A página onde qualquer pessoa derruba um sistema Java de verdade e assiste aos 
 
 O backend, com os agentes e a loja que quebra, fica em [break-my-prod-api](https://github.com/guifami/break-my-prod-api).
 
+## Arquitetura
+
+As telas só conhecem contratos. Quando o backend está dormindo, as gravações respondem no lugar dele, e o resto do código nem percebe.
+
+```mermaid
+flowchart LR
+    Telas[features: salas, conversa e decisão] -->|sinais| Estado[state: IncidentStore, ShopMonitor e Playback]
+    Estado --> Portas{{IncidentGateway e RecordedIncidents}}
+    Estado --> Dominio[domain: incidente, salas e agentes]
+    Http[HttpIncidentGateway] -. implementa .-> Portas
+    Gravacoes[JsonRecordedIncidents] -. implementa .-> Portas
+    Http -->|REST e Server-Sent Events| API[break-my-prod-api]
+    Gravacoes --> Arquivo[(recordings.json)]
+```
+
+| Pasta | Conteúdo |
+|---|---|
+| `domain` | Incidente, salas da loja, agentes e o cálculo das diferenças de código |
+| `ports` | `IncidentGateway` e `RecordedIncidents`, os contratos com o mundo externo |
+| `infrastructure` | Implementações por HTTP e SSE e pelas gravações |
+| `state` | O incidente, as métricas da loja e o ritmo da conversa, em signals |
+| `ui` | Transição entre as cenas e compartilhamento |
+| `features` | Componentes que só recebem dados e emitem eventos |
+
+## Tecnologias
+
+| Tecnologia | Uso |
+|---|---|
+| Angular 21 com signals | Telas e estado |
+| TypeScript | Linguagem |
+| RxJS | Eventos que chegam do backend |
+| Server-Sent Events | Investigação ao vivo |
+| Vitest | Testes e cobertura |
+| GitHub Actions e GitHub Pages | Testes e publicação do site |
+
 ## Rodar
 
 Precisa de Node 24 e do backend em `http://localhost:8080`.
@@ -32,14 +67,3 @@ Enquanto o backend não responde, cada sala toca a gravação de um incidente re
 ```bash
 npm run record
 ```
-
-## Organização
-
-| Pasta | Conteúdo |
-|---|---|
-| `domain` | Incidente, salas da loja, agentes e o cálculo das diferenças de código |
-| `ports` | `IncidentGateway` e `RecordedIncidents`, os contratos com o mundo externo |
-| `infrastructure` | Implementações por HTTP e SSE e pelas gravações |
-| `state` | O incidente, as métricas da loja e o ritmo da conversa, em signals |
-| `ui` | Transição entre as cenas e compartilhamento |
-| `features` | Componentes que só recebem dados e emitem eventos |
